@@ -13,7 +13,7 @@ import 'package:evergreen/features/home/presentation/views/hub_view.dart';
 import 'package:evergreen/features/home/presentation/widgets/hub_detail_region.dart';
 import 'package:evergreen/shared/widgets/eg_button.dart';
 import 'package:evergreen/shared/widgets/eg_text_field.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:evergreen/shared/widgets/eg_confirm_dialog.dart';

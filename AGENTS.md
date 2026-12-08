@@ -63,11 +63,18 @@ lista de módulos sonhados) está em
 
 # Stack
 
-- **Flutter** 3.47 (Dart 3.13; a linguagem do projeto segue em `^3.11.5`, no
+- **Flutter** 3.50 (Dart 3.14; a linguagem do projeto segue em `^3.11.5`, no
   `environment`) — app desktop nativo, sem backend. **O
   Flutter do CI (`ci.yml`) é o mesmo da máquina que builda**: o `pubspec.lock`
   é resolvido nela, e um CI mais velho falha no `flutter pub get` da promoção
-  sem dizer qual PR subiu o piso.
+  sem dizer qual PR subiu o piso. O piso real é o 3.50: o `tray_manager` 0.9
+  exige o Dart 3.14, e o `nativeapi` 0.5 que o 0.8 puxava chama
+  `Isolate.create`, que o Dart 3.14 não tem (nenhum teste nem build compila).
+- **material_ui** — o Material, fora do SDK desde o Flutter 3.50: todo import é
+  `package:material_ui/material_ui.dart`, nunca `package:flutter/material.dart`
+  (`test/tools/material_ui_test.dart` reprova). Os tipos não são os do SDK:
+  dependência que receba ou devolva `ThemeData`/`ColorScheme` do SDK não entra
+  sem versão migrada.
 - **O piso é macOS 14, e foi o FluidAudio que o pediu.** O Xcode não linka um
   pacote cujo piso é maior que o do alvo, e o pacote que separa as vozes do
   Echo declara 14. Antes era 12, e esse quem escolheu foi a ferramenta: o

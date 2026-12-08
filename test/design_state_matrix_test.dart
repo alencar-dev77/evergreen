@@ -14,7 +14,7 @@ import 'package:evergreen/shared/widgets/eg_segmented_control.dart';
 import 'package:evergreen/shared/widgets/eg_surface.dart';
 import 'package:evergreen/shared/widgets/eg_toggle.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'golden_fonts.dart';

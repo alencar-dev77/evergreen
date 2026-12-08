@@ -12,7 +12,7 @@ import 'package:evergreen/features/home/presentation/widgets/licenses_reader.dar
 import 'package:evergreen/features/home/presentation/widgets/module_switch.dart';
 import 'package:evergreen/shared/widgets/eg_screen_header.dart';
 import 'package:evergreen/shared/widgets/eg_toggle.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

@@ -1,7 +1,7 @@
 import 'package:evergreen/core/design/app_theme.dart';
 import 'package:evergreen/shared/widgets/eg_pill.dart';
 import 'package:evergreen/shared/widgets/eg_screen_header.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// O cabeçalho de tela do Hub.

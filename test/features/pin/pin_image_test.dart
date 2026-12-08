@@ -14,7 +14,7 @@ import 'package:evergreen/features/pin/presentation/viewmodels/pin_overlay_view_
 import 'package:evergreen/core/design/app_theme.dart';
 import 'package:evergreen/features/pin/presentation/widgets/pin_preview_pane.dart';
 import 'package:evergreen/shared/widgets/eg_button.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
