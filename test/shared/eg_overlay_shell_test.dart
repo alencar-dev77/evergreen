@@ -2,7 +2,7 @@ import 'package:evergreen/core/design/app_theme.dart';
 import 'package:evergreen/core/window/overlay_window.dart';
 import 'package:evergreen/shared/widgets/eg_overlay_shell.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 

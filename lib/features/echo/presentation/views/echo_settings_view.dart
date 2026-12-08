@@ -2,7 +2,7 @@ import '../../../../core/system/global_shortcut_slot.dart';
 import '../../../home/presentation/widgets/global_shortcut_section.dart';
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/design/app_metrics.dart';

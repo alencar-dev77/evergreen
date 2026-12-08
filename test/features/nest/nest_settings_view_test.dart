@@ -9,7 +9,7 @@ import 'package:evergreen/features/notch/presentation/viewmodels/notch_settings_
 import 'package:evergreen/shared/widgets/eg_settings_row.dart';
 import 'package:evergreen/shared/widgets/eg_text_field.dart';
 import 'package:evergreen/shared/widgets/eg_toggle.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';

@@ -4,7 +4,7 @@ import 'package:evergreen/core/system/global_shortcut_slot.dart';
 import 'package:evergreen/features/home/data/module_settings_repository.dart';
 import 'package:evergreen/features/home/models/evergreen_module.dart';
 import 'package:evergreen/features/home/presentation/widgets/global_shortcut_section.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

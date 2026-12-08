@@ -2,7 +2,7 @@ import 'package:evergreen/core/design/app_theme.dart';
 import 'package:evergreen/core/design/eg_tokens.dart';
 import 'package:evergreen/shared/widgets/eg_key_cap.dart';
 import 'package:evergreen/shared/widgets/eg_search_field.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// O campo de busca fora do painel — numa tela do Hub, ao lado de outros

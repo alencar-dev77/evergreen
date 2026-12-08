@@ -12,7 +12,7 @@ import 'package:evergreen/features/track/data/track_repository.dart';
 import 'package:evergreen/features/track/presentation/viewmodels/track_view_model.dart';
 import 'package:evergreen/features/track/presentation/widgets/track_day_list.dart';
 import 'package:evergreen/features/track/presentation/widgets/track_week_strip.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:evergreen/shared/widgets/eg_stat_card.dart';
 import 'package:flutter_test/flutter_test.dart';

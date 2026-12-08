@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../tokens/eg_elevations.dart';
 import '../tokens/eg_motion.dart';

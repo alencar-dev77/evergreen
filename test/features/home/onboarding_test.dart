@@ -4,7 +4,7 @@ import 'package:evergreen/features/home/data/onboarding_repository.dart';
 import 'package:evergreen/features/home/models/onboarding_step.dart';
 import 'package:evergreen/features/home/presentation/viewmodels/onboarding_view_model.dart';
 import 'package:evergreen/features/home/presentation/widgets/hub_onboarding.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:evergreen/shared/feature_flags.dart';
 import 'package:flutter_test/flutter_test.dart';

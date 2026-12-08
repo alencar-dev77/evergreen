@@ -7,7 +7,7 @@ import 'package:evergreen/features/echo/models/transcription_language.dart';
 import 'package:evergreen/features/echo/presentation/viewmodels/echo_settings_view_model.dart';
 import 'package:evergreen/features/echo/presentation/views/echo_settings_view.dart';
 import 'package:evergreen/shared/widgets/eg_text_field.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
