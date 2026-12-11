@@ -502,6 +502,109 @@ void main() {
     });
   });
 
+  group('esvaziar', () {
+    test('tira tudo da prateleira sem tocar em arquivo', () async {
+      final container = await makeContainer();
+      final first = writeFile('a.txt');
+      final second = writeFile('b.txt');
+      await viewModelOf(container).addPaths([first, second]);
+
+      viewModelOf(container).clear();
+
+      expect(stateOf(container).isEmpty, isTrue);
+      expect(File(first).existsSync(), isTrue);
+      expect(File(second).existsSync(), isTrue);
+      expect(stateOf(container).notice, '2 arquivos tirados da prateleira.');
+      expect(stateOf(container).canUndo, isTrue);
+    });
+
+    test('o ⌘Z devolve tudo, na mesma ordem', () async {
+      final container = await makeContainer();
+      final first = writeFile('a.txt');
+      final second = writeFile('b.txt');
+      await viewModelOf(container).addPaths([first, second]);
+      viewModelOf(container).clear();
+
+      await viewModelOf(container).undo();
+
+      expect(stateOf(container).items.map((item) => item.path), [
+        first,
+        second,
+      ]);
+      expect(stateOf(container).canUndo, isFalse);
+      expect(stateOf(container).notice, isNull);
+    });
+
+    test(
+      'o que chegou depois fica, atrás do que voltou e sem repetir',
+      () async {
+        final container = await makeContainer();
+        final first = writeFile('a.txt');
+        final second = writeFile('b.txt');
+        final third = writeFile('c.txt');
+        await viewModelOf(container).addPaths([first, second]);
+        viewModelOf(container).clear();
+        await viewModelOf(container).addPaths([third, first]);
+
+        await viewModelOf(container).undo();
+
+        expect(stateOf(container).items.map((item) => item.path), [
+          first,
+          second,
+          third,
+        ]);
+      },
+    );
+
+    test('depois de um envio, o ⌘Z desfaz o envio, não o esvaziar', () async {
+      final container = await makeContainer(mode: NestTransferMode.move);
+      final first = writeFile('a.txt');
+      final later = writeFile('c.txt', 'depois');
+      await viewModelOf(container).addPaths([first]);
+      viewModelOf(container).clear();
+      await viewModelOf(container).addPaths([later]);
+      await viewModelOf(container).sendToIndex(0);
+
+      await viewModelOf(container).undo();
+
+      expect(File(later).readAsStringSync(), 'depois');
+      expect(stateOf(container).items.map((item) => item.path), [later]);
+      expect(transfers.rows, isEmpty);
+    });
+
+    test('a miniatura que faltava é pedida de novo na volta', () async {
+      final container = await makeContainer();
+      final path = writeFile('a.txt');
+      await viewModelOf(container).addPaths([path]);
+      viewModelOf(container).clear();
+      final asked = channel.thumbnailsRequested.length;
+
+      await viewModelOf(container).undo();
+
+      expect(channel.thumbnailsRequested.length, asked + 1);
+      expect(channel.thumbnailsRequested.last, path);
+    });
+
+    test('a oferta não atravessa uma reabertura do painel', () async {
+      final container = await makeContainer();
+      await viewModelOf(container).addPaths([writeFile('a.txt')]);
+      viewModelOf(container).clear();
+
+      await viewModelOf(container).prepareForOpen();
+
+      expect(stateOf(container).canUndo, isFalse);
+    });
+
+    test('com a prateleira vazia não faz nada', () async {
+      final container = await makeContainer();
+
+      viewModelOf(container).clear();
+
+      expect(stateOf(container).notice, isNull);
+      expect(stateOf(container).canUndo, isFalse);
+    });
+  });
+
   group('reabrir o painel', () {
     test('marca o que sumiu do disco desde a última vez', () async {
       final container = await makeContainer();
