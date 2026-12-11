@@ -8,6 +8,10 @@ o `./scripts/release` usa as mesmas linhas como notas do GitHub Release.
 
 <!-- novidades: o bump_version escreve abaixo desta linha -->
 
+## 1.5.1 — 11/12/2026
+
+- Ajustes internos no bump de versão (#189)
+
 ## 1.5.0 — 10/12/2026
 
 - O bloqueio de teclado do Awake não fecha mais o Evergreen (#188)
