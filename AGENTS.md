@@ -184,7 +184,11 @@ lista de módulos sonhados) está em
   "Desbloquear", o clique fora do painel e o item do menu da barra. E o
   bloqueio **é o painel**: fechar o painel do Awake, trocar de painel ou
   desligar o módulo devolvem o teclado — teclado bloqueado sem nada na tela
-  pareceria um Mac travado. Não grava nada; o Track não o vê.
+  pareceria um Mac travado. Não grava nada; o Track não o vê. **O tap roda
+  numa thread própria, e nela não entra AppKit**: o `NSEvent(cgEvent:)` de um
+  evento do Caps Lock passa pelo gerenciador de entrada (TSM), que exige a
+  fila principal e aborta o processo — era o Evergreen fechando com o
+  teclado bloqueado. O subtipo da tecla de sistema é lido na principal.
 - **`ScreenCaptureKit` + `Speech` + `FoundationModels`** (nativo, macOS 26) — o
   Echo. Captura de áudio em duas faixas, transcrição e resumo local, sem
   equivalente em Flutter puro; o porquê de cada um está em

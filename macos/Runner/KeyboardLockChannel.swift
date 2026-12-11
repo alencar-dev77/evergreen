@@ -22,6 +22,12 @@ import FlutterMacOS
 /// de um segundo nela faria o sistema desligá-lo — com as teclas escapando até
 /// o religamento.
 ///
+/// **Nada de AppKit nessa thread.** O subtipo de um `NSSystemDefined` só se lê
+/// pelo `NSEvent`, e montar um `NSEvent` fora da principal derrubava o app: um
+/// evento do Caps Lock passa pelo gerenciador de entrada do sistema (TSM), que
+/// exige a fila principal e aborta o processo quando não está nela. Era o
+/// Evergreen fechando com o teclado bloqueado — ver [isAuxControl].
+///
 /// Estático, como os outros canais: o bloqueio é do processo. Só a janela 0
 /// registra o canal, porque é nela que mora quem decide quando ele acaba.
 enum KeyboardLockChannel {
@@ -42,6 +48,10 @@ enum KeyboardLockChannel {
   /// painel, por exemplo. A subida delas passa, senão o app que viu a descida
   /// ficaria achando que a tecla continua apertada.
   private static var heldAtLock = Set<Int64>()
+
+  /// Guarda o [heldAtLock] e o [tap], que a thread do tap lê enquanto a
+  /// principal os troca no bloqueio e no desbloqueio.
+  private static let stateGuard = NSLock()
 
   static func register(with messenger: FlutterBinaryMessenger) {
     let channel = FlutterMethodChannel(name: channelName, binaryMessenger: messenger)
@@ -97,12 +107,13 @@ enum KeyboardLockChannel {
       )
     else { return "unavailable" }
 
-    heldAtLock = Set(
+    let held = Set(
       (0..<128).filter { CGEventSource.keyState(.combinedSessionState, key: CGKeyCode($0)) }
         .map { Int64($0) }
     )
+    stateGuard.withLock { heldAtLock = held }
 
-    tap = created
+    stateGuard.withLock { tap = created }
     let loopSource = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, created, 0)
     let ready = DispatchSemaphore(value: 0)
     let thread = Thread {
@@ -130,9 +141,11 @@ enum KeyboardLockChannel {
     CFMachPortInvalidate(current)
     if let threadLoop = loop { CFRunLoopStop(threadLoop) }
 
-    tap = nil
+    stateGuard.withLock {
+      tap = nil
+      heldAtLock.removeAll()
+    }
     loop = nil
-    heldAtLock.removeAll()
   }
 
   private static func handle(
@@ -144,23 +157,38 @@ enum KeyboardLockChannel {
       // O sistema desliga o tap que demorou a responder. Bloqueado, ele volta
       // na hora: um teclado que "escapa" no meio do bloqueio é o defeito que
       // este canal existe para não ter.
-      if let current = tap { CGEvent.tapEnable(tap: current, enable: true) }
+      if let current = stateGuard.withLock({ tap }) {
+        CGEvent.tapEnable(tap: current, enable: true)
+      }
       return Unmanaged.passUnretained(event)
 
     case systemDefinedType:
-      let subtype = NSEvent(cgEvent: event)?.subtype.rawValue
-      return subtype == auxControlButtons ? nil : Unmanaged.passUnretained(event)
+      return isAuxControl(event) ? nil : Unmanaged.passUnretained(event)
 
     case .keyUp, .flagsChanged:
       let key = event.getIntegerValueField(.keyboardEventKeycode)
-      if heldAtLock.contains(key) {
-        heldAtLock.remove(key)
-        return Unmanaged.passUnretained(event)
-      }
-      return nil
+      let wasHeld = stateGuard.withLock { heldAtLock.remove(key) != nil }
+      return wasHeld ? Unmanaged.passUnretained(event) : nil
 
     default:
       return nil
     }
+  }
+
+  /// É tecla de sistema (brilho, volume, mídia)?
+  ///
+  /// O `NSEvent` é montado **na thread principal**, a única em que o AppKit o
+  /// aceita sem abortar (ver o topo do arquivo). A espera é curta — o evento de
+  /// sistema é raro, e montar um `NSEvent` é barato —, e não trava: nada na
+  /// principal espera pela thread do tap. Se a principal estiver ocupada por
+  /// mais de um segundo, o sistema desliga o tap, e o `tapDisabledByTimeout`
+  /// acima o religa.
+  ///
+  /// O subtipo também aparece em campos do `CGEvent` (o 83 e o 99), mas eles
+  /// não são públicos, e uma versão do macOS que os mudasse soltaria o volume
+  /// e o brilho sem erro nenhum.
+  private static func isAuxControl(_ event: CGEvent) -> Bool {
+    let read = { NSEvent(cgEvent: event)?.subtype.rawValue == auxControlButtons }
+    return Thread.isMainThread ? read() : DispatchQueue.main.sync(execute: read)
   }
 }
