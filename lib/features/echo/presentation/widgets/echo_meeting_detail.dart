@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 
 import '../../../../core/design/app_metrics.dart';
@@ -50,6 +50,8 @@ class EchoMeetingDetail extends StatefulWidget {
     this.onUserScroll,
     this.query = '',
     this.jump,
+    this.summaryFailure,
+    this.onOpenLocalModel,
   });
 
   final Meeting meeting;
@@ -82,6 +84,13 @@ class EchoMeetingDetail extends StatefulWidget {
   final (int, int)? progress;
 
   final VoidCallback onSummarize;
+
+  /// Por que o último "Resumir" **desta** reunião não deu em resumo.
+  final String? summaryFailure;
+
+  /// Leva ao "Ligar" do LM Studio, na tela do aplicativo. Só existe quando a
+  /// falha foi o servidor desligado — é a única que se conserta com um clique.
+  final VoidCallback? onOpenLocalModel;
 
   /// Desistir do resumo em curso. Ver `EchoSummaryRunner.cancel`.
   final VoidCallback onCancelSummary;
@@ -475,6 +484,11 @@ class _EchoMeetingDetailState extends State<EchoMeetingDetail> {
           if (widget.isSummarizing) ...[
             Text(_summarizingLabel(), style: context.eg.text.caption),
             const SizedBox(height: AppSpacing.md),
+          ] else if (widget.summaryFailure != null) ...[
+            // Acima do resumo antigo, como o progresso: o "Refazer" falhou,
+            // mas o texto de antes continua valendo e continua na tela.
+            _failure(widget.summaryFailure!),
+            const SizedBox(height: AppSpacing.lg),
           ],
           SelectableText.rich(
             TextSpan(
@@ -494,6 +508,9 @@ class _EchoMeetingDetailState extends State<EchoMeetingDetail> {
       return Text(_summarizingLabel(), style: context.eg.text.caption);
     }
 
+    final failure = widget.summaryFailure;
+    if (failure != null) return _failure(failure);
+
     final explanation = widget.summaries.explanation;
     if (explanation != null) {
       return Text(explanation, style: context.eg.text.caption);
@@ -505,6 +522,42 @@ class _EchoMeetingDetailState extends State<EchoMeetingDetail> {
       'Ainda sem resumo. Ele é feito nesta máquina, a partir da '
       'transcrição, e leva alguns segundos.',
       style: context.eg.text.caption,
+    );
+  }
+
+  /// O "Resumir" não deu em resumo — dito no lugar onde o resumo estaria.
+  ///
+  /// Aqui, e não no pé da lista de reuniões, onde ele morava: com a leitura
+  /// aberta ao lado, o aviso ficava fora da vista, e o botão parecia
+  /// simplesmente não fazer nada.
+  ///
+  /// Com o LM Studio desligado, o aviso diz onde ligar e leva até lá. O botão
+  /// não liga o servidor ele mesmo: o "Ligar" da tela do aplicativo é o único
+  /// ponto em que o Evergreen abre o processo de outro programa, e é lá também
+  /// que se ensina a deixá-lo ligado com o login.
+  Widget _failure(String message) {
+    final eg = context.eg;
+    final openLocalModel = widget.onOpenLocalModel;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          openLocalModel == null
+              ? message
+              : 'O servidor do LM Studio está desligado. Ligue-o em Modelo '
+                    'local, na tela do aplicativo, e peça o resumo de novo.',
+          style: eg.text.caption.copyWith(color: eg.colors.warning),
+        ),
+        if (openLocalModel != null) ...[
+          const SizedBox(height: AppSpacing.sm),
+          EgButton.secondary(
+            label: 'Abrir Modelo local',
+            compact: true,
+            onPressed: openLocalModel,
+          ),
+        ],
+      ],
     );
   }
 

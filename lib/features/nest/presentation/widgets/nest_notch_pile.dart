@@ -29,6 +29,7 @@ class NestNotchPile extends StatelessWidget {
     required this.onSend,
     required this.onDragOut,
     required this.onOpenShelf,
+    required this.onClear,
   });
 
   final NestState state;
@@ -39,6 +40,11 @@ class NestNotchPile extends StatelessWidget {
   final ValueChanged<int> onSend;
   final VoidCallback onDragOut;
   final VoidCallback onOpenShelf;
+
+  /// Esvazia a pilha. Aqui ela importa mais que na prateleira: com notch,
+  /// fechar o Nest com arquivos não a faz sumir, e sem este botão o único
+  /// jeito de desfazer a pilha seria abrir a prateleira para esvaziá-la lá.
+  final VoidCallback onClear;
 
   /// A largura da pilha: cabe o cabeçalho e as quatro pastas numa linha só,
   /// com nomes de tamanho comum. Nomes longos quebram para uma segunda.
@@ -100,7 +106,13 @@ class NestNotchPile extends StatelessWidget {
         const SizedBox(width: AppSpacing.sm),
         Flexible(
           child: Text(
-            notice ?? 'Solte aqui',
+            // Sem barra de dicas na pilha, o convite do `⌘Z` vem colado ao
+            // aviso — senão o "Esvaziar" daqui seria um gesto sem volta à vista.
+            notice == null
+                ? 'Solte aqui'
+                : state.canUndo
+                ? '$notice ⌘Z desfaz.'
+                : notice,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: state.isDragOver && notice == null
@@ -128,6 +140,12 @@ class NestNotchPile extends StatelessWidget {
               ),
             ),
             const SizedBox(width: AppSpacing.md),
+            EgButton.secondary(
+              label: 'Esvaziar',
+              compact: true,
+              onPressed: onClear,
+            ),
+            const SizedBox(width: AppSpacing.xs),
             EgButton.secondary(
               label: 'Abrir prateleira',
               compact: true,

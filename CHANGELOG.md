@@ -8,6 +8,17 @@ o `./scripts/release` usa as mesmas linhas como notas do GitHub Release.
 
 <!-- novidades: o bump_version escreve abaixo desta linha -->
 
+## 1.5.1 — 11/12/2026
+
+- Ajustes internos no bump de versão (#189)
+
+## 1.5.0 — 10/12/2026
+
+- O bloqueio de teclado do Awake não fecha mais o Evergreen (#188)
+- Resumir com o LM Studio desligado avisa e leva até o Ligar (#187)
+- Esvaziar a prateleira do Nest de uma vez (#186)
+- Migra para o Flutter 3.50 e o Material do material_ui (#184)
+
 ## 1.4.0 — 18/11/2026
 
 - Bloquear o teclado pelo Awake (#180)

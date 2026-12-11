@@ -7,24 +7,21 @@ name: PR de fora não vai para a main
 # base sozinho, porque a PR foi escrita contra a `main` e pode não aplicar
 # limpa na `validation`: quem conhece o código dela é quem a escreveu.
 #
-# `pull_request_target` porque, num fork, o `pull_request` recebe token só de
-# leitura e não conseguiria fechar nada. É seguro enquanto não houver
-# checkout: nenhum código da PR roda aqui, só o `gh` com o número dela.
-# `edited` entra porque trocar a base para a `main` depois de aberta não emite
-# `opened`. Como todo `pull_request_target`, roda o arquivo que está na `main`:
+# De hora em hora, e não no evento da PR. Era `pull_request_target` (num fork,
+# o `pull_request` recebe token só de leitura e não conseguiria fechar nada),
+# até o GitHub passar a bloqueá-lo por padrão em repositório público, em
+# dezembro de 2026. O `schedule` roda com o token do próprio repositório e não
+# toca em código de PR nenhuma — só o `gh` com o número dela. O custo é a PR
+# ficar aberta até a volta seguinte, o que para um aviso de "abriu no lugar
+# errado" não importa. Como todo `schedule`, roda o arquivo que está na `main`:
 # passa a valer depois da promoção que o trouxer.
 on:
-  pull_request_target:
-    types: [opened, reopened, edited]
-    branches: [main]
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
 
 jobs:
   fechar:
-    # Só a aberta: o `edited` também chega de PR já fechada ou mergeada, e o
-    # `gh pr close` de uma mergeada falha.
-    if: >-
-      github.event.pull_request.state == 'open' &&
-      github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     permissions:
       pull-requests: write
@@ -32,9 +29,14 @@ jobs:
       - name: Fechar e apontar para a validation
         env:
           GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
           REPO: ${{ github.repository }}
         run: |
-          gh pr close "$PR" --repo "$REPO" --comment "Obrigado pela contribuição! A \`main\` só recebe a promoção da \`validation\` — reabra esta PR com a base \`validation\`, por favor.
+          prs="$(gh pr list --repo "$REPO" --base main --state open \
+            --json number,isCrossRepository \
+            --jq '.[] | select(.isCrossRepository) | .number')"
+
+          for pr in $prs; do
+            gh pr close "$pr" --repo "$REPO" --comment "Obrigado pela contribuição! A \`main\` só recebe a promoção da \`validation\` — reabra esta PR com a base \`validation\`, por favor.
 
           Thanks for contributing! \`main\` only takes promotions from \`validation\` — please reopen this PR against \`validation\`."
+          done

@@ -5,7 +5,7 @@ import 'package:evergreen/shared/widgets/eg_button.dart';
 import 'package:evergreen/shared/widgets/eg_icon.dart';
 import 'package:evergreen/shared/widgets/eg_press_guard.dart';
 import 'package:evergreen/shared/widgets/eg_spinner.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// O sexto estado do botão: trabalhando.

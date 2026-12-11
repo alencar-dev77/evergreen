@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/providers.dart';
@@ -20,6 +20,7 @@ import '../../../../shared/widgets/eg_icon.dart';
 import '../../../../shared/widgets/eg_pill.dart';
 import '../../../../shared/widgets/eg_shortcut_grid.dart';
 import '../../models/evergreen_module.dart';
+import '../viewmodels/app_screen_request.dart';
 import '../viewmodels/app_settings_view_model.dart';
 import '../viewmodels/module_settings_view_model.dart';
 import '../widgets/global_shortcut_section.dart';
@@ -51,6 +52,9 @@ class _AppSettingsViewState extends ConsumerState<AppSettingsView> {
   late final TextEditingController _name;
   final _nameFocus = FocusNode(debugLabel: 'app-user-name');
 
+  /// O cartão do modelo local, para quem chega pedindo por ele.
+  final _localModelKey = GlobalKey();
+
   @override
   void initState() {
     super.initState();
@@ -69,8 +73,28 @@ class _AppSettingsViewState extends ConsumerState<AppSettingsView> {
     // este aqui. Reler a pasta ao abrir a tela é o que faz o backup de ontem
     // aparecer na lista.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) ref.read(backupViewModelProvider.notifier).refresh();
+      if (!mounted) return;
+      ref.read(backupViewModelProvider.notifier).refresh();
+      _serveRequest();
     });
+  }
+
+  /// Leva até o ponto que outra tela pediu — hoje, o "Modelo local", de quem
+  /// tentou resumir com o servidor do LM Studio desligado.
+  void _serveRequest() {
+    final target = ref.read(appScreenRequestProvider.notifier).take();
+    if (target != AppScreenTarget.localModel) return;
+
+    final cardContext = _localModelKey.currentContext;
+    if (cardContext == null) return;
+
+    unawaited(
+      Scrollable.ensureVisible(
+        cardContext,
+        duration: AppDurations.movement(context, AppDurations.medium),
+        curve: AppDurations.curve,
+      ),
+    );
   }
 
   @override
@@ -129,7 +153,7 @@ class _AppSettingsViewState extends ConsumerState<AppSettingsView> {
         ),
         // Logo depois de "Sistema": é a outra pergunta sobre como o Evergreen
         // funciona, e não sobre o que ele guarda — que é do disco para baixo.
-        const LocalModelSection(),
+        LocalModelSection(key: _localModelKey),
         const _ShortcutMapCard(),
         const _DiskUsageSection(),
         _BackupSection(

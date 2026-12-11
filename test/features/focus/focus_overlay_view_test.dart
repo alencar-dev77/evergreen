@@ -6,7 +6,7 @@ import 'package:evergreen/features/focus/presentation/viewmodels/focus_timer_vie
 import 'package:evergreen/features/focus/presentation/views/focus_overlay_view.dart';
 import 'package:evergreen/shared/widgets/eg_button.dart';
 import 'package:evergreen/shared/widgets/eg_text_field.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

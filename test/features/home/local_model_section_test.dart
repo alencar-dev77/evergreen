@@ -4,7 +4,7 @@ import 'package:evergreen/core/design/app_theme.dart';
 import 'package:evergreen/core/local_model/lm_studio_launcher.dart';
 import 'package:evergreen/features/home/presentation/viewmodels/local_model_view_model.dart';
 import 'package:evergreen/features/home/presentation/views/hub_view.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';

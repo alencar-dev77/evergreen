@@ -1,7 +1,7 @@
 import 'package:evergreen/core/design/app_theme.dart';
 import 'package:evergreen/features/nest/models/nest_item.dart';
 import 'package:evergreen/features/nest/presentation/widgets/nest_stack_header.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// A capa da prateleira.

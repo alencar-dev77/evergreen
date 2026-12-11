@@ -6,13 +6,15 @@ import 'package:evergreen/features/leaf/data/leaf_repository.dart';
 import 'package:evergreen/features/track/data/track_repository.dart';
 import 'package:evergreen/core/design/app_theme.dart';
 import 'package:evergreen/features/home/models/evergreen_module.dart';
+import 'package:evergreen/features/home/presentation/viewmodels/app_screen_request.dart';
 import 'package:evergreen/features/home/presentation/viewmodels/hub_detail_view_model.dart';
+import 'package:evergreen/features/home/presentation/widgets/local_model_section.dart';
 import 'package:evergreen/features/home/presentation/views/hub_view.dart';
 import 'package:evergreen/features/home/presentation/widgets/licenses_reader.dart';
 import 'package:evergreen/features/home/presentation/widgets/module_switch.dart';
 import 'package:evergreen/shared/widgets/eg_screen_header.dart';
 import 'package:evergreen/shared/widgets/eg_toggle.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -229,6 +231,31 @@ void main() {
 
     await tester.tap(find.text('Aplicativo'));
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('o pedido de outra tela leva ao Modelo local do aplicativo', (
+    tester,
+  ) async {
+    await pumpHub(tester);
+    await tester.tap(find.text(EvergreenModule.echo.name).first);
+    await tester.pumpAndSettle();
+
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(HubView)),
+    );
+    container
+        .read(appScreenRequestProvider.notifier)
+        .show(AppScreenTarget.localModel);
+    await tester.pumpAndSettle();
+
+    final card = find.byType(LocalModelSection);
+    expect(card, findsOneWidget);
+    // Rolado até ele: na janela baixa, o cartão nasce abaixo da dobra.
+    final top = tester.getTopLeft(card).dy;
+    expect(top, lessThan(600));
+    expect(top, greaterThanOrEqualTo(0));
+    // Atendido: voltar à tela do aplicativo depois não rola sozinho.
+    expect(container.read(appScreenRequestProvider), isNull);
   });
 
   group('licenças', () {

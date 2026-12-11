@@ -5,7 +5,7 @@ import 'package:evergreen/shared/feature_flags.dart';
 import 'package:evergreen/features/home/presentation/viewmodels/hub_intro_view_model.dart';
 import 'package:evergreen/features/home/presentation/widgets/hub_intro.dart';
 import 'package:evergreen/shared/widgets/eg_brand_mark.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';

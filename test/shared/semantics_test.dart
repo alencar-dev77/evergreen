@@ -14,7 +14,7 @@ import 'package:evergreen/shared/widgets/eg_icon.dart';
 import 'package:evergreen/shared/widgets/eg_key_cap.dart';
 import 'package:evergreen/shared/widgets/eg_settings_row.dart';
 import 'package:evergreen/shared/widgets/eg_toggle.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// O que o VoiceOver encontra na interface do Evergreen.

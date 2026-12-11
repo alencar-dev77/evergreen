@@ -17,16 +17,16 @@ Domain: produtividade pessoal / utilitário de sistema para macOS.
 **Código aberto, sob a GPL-3.0** ([LICENSE](LICENSE)), num repositório público:
 nada que seja de uma pessoa — caminho de máquina, e-mail, credencial, nome de
 outro projeto — entra no repositório, nem em comentário. Contribuição de fora
-chega por fork e PR para a `validation`; por isso o `version-bump.yml` usa
-`pull_request_target` (num fork, o `pull_request` só lê e o bump não subiria),
-e é seguro só enquanto ele fizer checkout da `validation` pós-merge, nunca do
-head da PR. A armadilha do `pull_request_target`: ele roda o **arquivo do
-workflow que está na `main`**, não o da `validation` — mudança no
-`version-bump.yml` só vale depois da promoção. Por isso o que dá para pôr no
-`bump_version` (que sai do checkout da `validation`) mora nele: o título da PR
-para o CHANGELOG ele mesmo lê do evento. PR de fork que mire a `main` é
-fechada com aviso pelo `fechar-pr-de-fora-na-main.yml`, porque o GitHub não
-deixa travar a base de uma PR.
+chega por fork e PR para a `validation`. **Nenhum workflow usa
+`pull_request_target`**: desde dezembro de 2026 o GitHub o bloqueia por padrão
+em repositório público, e o bump parou por isso a partir da #184 — todo merge
+terminava em "startup failure", sem job. O `version-bump.yml` roda no `push`
+da `validation` (o merge é um push de quem tem escrita, e funciona igual para
+PR de fork) e chama o `bump_version` sem argumento, que descobre as PRs
+mergeadas desde o último bump, a label e os títulos. Por ser `push`, o arquivo
+que vale é o da `validation`. PR de fork que mire a `main` é fechada com aviso
+pelo `fechar-pr-de-fora-na-main.yml`, de hora em hora (`schedule`, que roda o
+arquivo da `main`), porque o GitHub não deixa travar a base de uma PR.
 
 **A [PRIVACY.md](PRIVACY.md) é uma promessa, e muda antes do código.** Ela diz
 o que cada módulo guarda, onde, por quanto tempo, e o que sai do app (o
@@ -63,11 +63,18 @@ lista de módulos sonhados) está em
 
 # Stack
 
-- **Flutter** 3.47 (Dart 3.13; a linguagem do projeto segue em `^3.11.5`, no
+- **Flutter** 3.50 (Dart 3.14; a linguagem do projeto segue em `^3.11.5`, no
   `environment`) — app desktop nativo, sem backend. **O
   Flutter do CI (`ci.yml`) é o mesmo da máquina que builda**: o `pubspec.lock`
   é resolvido nela, e um CI mais velho falha no `flutter pub get` da promoção
-  sem dizer qual PR subiu o piso.
+  sem dizer qual PR subiu o piso. O piso real é o 3.50: o `tray_manager` 0.9
+  exige o Dart 3.14, e o `nativeapi` 0.5 que o 0.8 puxava chama
+  `Isolate.create`, que o Dart 3.14 não tem (nenhum teste nem build compila).
+- **material_ui** — o Material, fora do SDK desde o Flutter 3.50: todo import é
+  `package:material_ui/material_ui.dart`, nunca `package:flutter/material.dart`
+  (`test/tools/material_ui_test.dart` reprova). Os tipos não são os do SDK:
+  dependência que receba ou devolva `ThemeData`/`ColorScheme` do SDK não entra
+  sem versão migrada.
 - **O piso é macOS 14, e foi o FluidAudio que o pediu.** O Xcode não linka um
   pacote cujo piso é maior que o do alvo, e o pacote que separa as vozes do
   Echo declara 14. Antes era 12, e esse quem escolheu foi a ferramenta: o
@@ -177,7 +184,11 @@ lista de módulos sonhados) está em
   "Desbloquear", o clique fora do painel e o item do menu da barra. E o
   bloqueio **é o painel**: fechar o painel do Awake, trocar de painel ou
   desligar o módulo devolvem o teclado — teclado bloqueado sem nada na tela
-  pareceria um Mac travado. Não grava nada; o Track não o vê.
+  pareceria um Mac travado. Não grava nada; o Track não o vê. **O tap roda
+  numa thread própria, e nela não entra AppKit**: o `NSEvent(cgEvent:)` de um
+  evento do Caps Lock passa pelo gerenciador de entrada (TSM), que exige a
+  fila principal e aborta o processo — era o Evergreen fechando com o
+  teclado bloqueado. O subtipo da tecla de sistema é lido na principal.
 - **`ScreenCaptureKit` + `Speech` + `FoundationModels`** (nativo, macOS 26) — o
   Echo. Captura de áudio em duas faixas, transcrição e resumo local, sem
   equivalente em Flutter puro; o porquê de cada um está em
@@ -909,7 +920,7 @@ UI e microcopy em português (pt-BR).
 - `./scripts/documentos` — os PDFs da `LICENSE` e da `PRIVACY.md`, pelo
   LibreOffice, em `build/documentos`. O `release` o chama e anexa os PDFs.
 - `./scripts/bump_version` — a regra do bump, num lugar só: o `version-bump.yml` o
-  chama com o nível da label, o `preparar-release.yml` com `--build`, e à mão
+  chama sem argumento, o `preparar-release.yml` com `--build`, e à mão
   ele é a rede para quando o Actions está fora do ar. Roda na `validation`,
   **depois** do merge.
 

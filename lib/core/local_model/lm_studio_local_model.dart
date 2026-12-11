@@ -337,6 +337,7 @@ class LmStudioLocalModel implements LocalModelBackend {
   static const offline = LocalModelException(
     LocalModelException.unsupported,
     'O servidor do LM Studio está desligado.',
+    isServerOffline: true,
   );
 
   @override

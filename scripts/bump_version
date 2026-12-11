@@ -4,8 +4,8 @@
 # está fora do ar.
 #
 # Normalmente ninguém roda isto à mão: quem bumpa o semver é o
-# `.github/workflows/version-bump.yml`, no merge de uma PR na `validation`,
-# lendo a label `bump:` da própria PR, e quem sobe o build é o botão "Preparar
+# `.github/workflows/version-bump.yml`, no push que o merge de uma PR faz na
+# `validation`, chamando este script sem argumento, e quem sobe o build é o botão "Preparar
 # release" (`preparar-release.yml`). Os dois chamam este script — é a mesma
 # regra, num lugar só. Mas os dois dependem do GitHub Actions estar rodando, e
 # quando o Actions para (billing, incidente, greve de runner) o merge acontece e
@@ -139,7 +139,7 @@ fi
 verde "✓ Em dia com origin/$BRANCH_BUMP ($(git rev-parse --short HEAD))"
 
 # --- Nível do bump ----------------------------------------------------------
-# Mesma precedência do workflow: major > minor > patch.
+# Precedência: major > minor > patch.
 nivel_das_labels() {
   local labels="$1"
   if   echo "$labels" | grep -q "bump:major"; then echo "major"
@@ -160,23 +160,50 @@ if [ "$MODO_BUILD" = false ] && [ -n "$PR_ALVO" ]; then
   azul "→ PR #$PR_ALVO: label bump:$NIVEL"
 fi
 
+# PRs mergeadas na validation depois do último commit de bump, a mais nova
+# primeiro. Quem responde é o histórico do git, e não o `mergedAt` do GitHub:
+# comparar datas dependia do fuso de quem commitou, perdia a PR mergeada no
+# mesmo segundo do bump, e o `gh pr list --limit` corta pela data em que a PR
+# foi *aberta* — uma PR de fork antiga, mergeada hoje, sumia sem bump. Os merges
+# do GitHub dizem o número na mensagem ("Merge pull request #N", ou "(#N)" no
+# fim, se um dia for squash).
+prs_sem_bump() {
+  local ultimo
+  ultimo="$(git log -1 --first-parent --format='%H' --grep='^chore: bump version to' "origin/$BRANCH_BUMP")"
+  [ -n "$ultimo" ] || erro "Não achei o último commit de bump. Informe o nível na mão."
+  git log --first-parent --format='%s' "$ultimo..origin/$BRANCH_BUMP" \
+    | sed -n -e 's/^Merge pull request #\([0-9][0-9]*\) .*/\1/p' -e 's/.*(#\([0-9][0-9]*\))$/\1/p'
+}
+
+# O build marca o mesmo commit de bump que o semver procura. Somar o build com
+# uma PR ainda sem semver a esconderia para sempre: o próximo bump começaria a
+# contar depois dela.
+if [ "$MODO_BUILD" = true ]; then
+  sem_bump="$(prs_sem_bump | tr '\n' ' ')"
+  if [ -n "$sem_bump" ]; then
+    erro "Há PR mergeada sem bump de versão ($sem_bump). Espere o 'Bump version on merge' terminar, ou rode './scripts/bump_version --push' antes."
+  fi
+fi
+
 if [ "$MODO_BUILD" = false ] && [ -z "$NIVEL" ]; then
-  # Sem nível explícito: descobre o que foi mergeado na validation desde o
-  # último commit de bump — que é justamente o que o CI deixou de processar.
+  # Sem nível explícito: o que foi mergeado na validation desde o último bump.
+  # É o caminho do Actions, por isso nenhum erro do `gh` vira "nada a fazer".
   command -v gh >/dev/null || erro "Sem 'gh' instalado, informe o nível: ./scripts/bump_version patch"
 
-  ultimo_bump="$(git log -1 --format='%cI' --grep='^chore: bump version to' "origin/$BRANCH_BUMP" || true)"
-  [ -n "$ultimo_bump" ] || erro "Não achei o último commit de bump. Informe o nível na mão."
-  azul "→ Último bump: $ultimo_bump"
-
-  pendentes="$(gh pr list --state merged --base "$BRANCH_BUMP" --limit 30 \
-    --json number,title,mergedAt,labels \
-    -q "[.[] | select(.mergedAt > \"$ultimo_bump\")] | .[] | \"\(.number)\t\([.labels[].name] | join(\",\"))\t\(.title)\"" || true)"
-
-  if [ -z "$pendentes" ]; then
+  numeros="$(prs_sem_bump)"
+  if [ -z "$numeros" ]; then
     amarelo "Nenhuma PR mergeada na $BRANCH_BUMP depois do último bump — nada a fazer."
     exit 0
   fi
+
+  pendentes=""
+  for num in $numeros; do
+    linha="$(gh pr view "$num" --json number,title,labels \
+      -q '"\(.number)\t\([.labels[].name] | join(","))\t\(.title)"')" \
+      || erro "Não consegui ler a PR #$num pelo 'gh'."
+    pendentes="${pendentes:+$pendentes
+}$linha"
+  done
 
   echo
   azul "PRs mergeadas sem bump:"
@@ -195,18 +222,6 @@ if [ "$MODO_BUILD" = false ] && [ -z "$NIVEL" ]; then
   # tags marcam o que está publicável, e não há Release por feature pra
   # justificar um número por PR (nem commit onde pendurar os intermediários).
   amarelo "→ Um bump '$NIVEL' cobrindo as PRs acima (a mais forte manda)."
-fi
-
-# No Actions, sem --nota: o título vem do evento da própria PR. É o script que
-# vai buscá-lo, e não só o workflow que o passa, porque o `pull_request_target`
-# roda o workflow da `main` — que fica um passo atrás até a promoção —, mas
-# este script sai do checkout da `validation`. Um workflow velho que não sabe
-# do `--nota` deixava a versão sem linha no CHANGELOG (foi o que aconteceu na
-# 1.0.0). O título é lido pelo `jq` como texto e nunca é executado.
-if [ "$MODO_BUILD" = false ] && [ -z "$NOTAS" ] && [ -n "${GITHUB_EVENT_PATH:-}" ] \
-  && command -v jq >/dev/null; then
-  NOTAS="$(jq -r 'if .pull_request.title then "\(.pull_request.title) (#\(.pull_request.number))" else empty end' \
-    "$GITHUB_EVENT_PATH" 2>/dev/null || true)"
 fi
 
 # --- Cálculo da nova versão -------------------------------------------------

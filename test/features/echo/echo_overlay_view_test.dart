@@ -9,7 +9,7 @@ import 'package:evergreen/features/echo/models/meeting_segment.dart';
 import 'package:evergreen/features/echo/presentation/viewmodels/echo_recorder_state.dart';
 import 'package:evergreen/features/echo/presentation/viewmodels/echo_recorder_view_model.dart';
 import 'package:evergreen/features/echo/presentation/views/echo_overlay_view.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

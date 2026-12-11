@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design/app_metrics.dart';
 import '../../../../core/design/eg_tokens.dart';

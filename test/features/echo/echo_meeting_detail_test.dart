@@ -10,7 +10,7 @@ import 'package:evergreen/features/echo/models/transcription_language.dart';
 import 'package:evergreen/features/echo/presentation/widgets/echo_meeting_detail.dart';
 import 'package:evergreen/shared/widgets/eg_button.dart';
 import 'package:evergreen/shared/widgets/eg_spinner.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Resumir tem de ter onde aparecer.
@@ -47,6 +47,8 @@ void main() {
     VoidCallback? onCancelSummary,
     Future<String?> Function(MeetingDocumentKind kind)? onCopy,
     Future<String?> Function(MeetingDocumentKind kind)? onExport,
+    String? summaryFailure,
+    VoidCallback? onOpenLocalModel,
   }) async {
     tester.view.physicalSize = const Size(900, 800);
     tester.view.devicePixelRatio = 1.0;
@@ -67,6 +69,8 @@ void main() {
             onCopy: onCopy ?? (_) async => null,
             onExport: onExport ?? (_) async => null,
             onDelete: () {},
+            summaryFailure: summaryFailure,
+            onOpenLocalModel: onOpenLocalModel,
           ),
         ),
       ),
@@ -87,6 +91,60 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
     }
   }
+
+  /// O "Resumir" que não deu em resumo diz por quê ali mesmo — e não no pé da
+  /// lista de reuniões, fora da vista de quem está lendo.
+  group('o resumo que não saiu', () {
+    testWidgets('a falha aparece no lugar do resumo', (tester) async {
+      await pumpDetail(
+        tester,
+        meeting: meetingWith(),
+        isSummarizing: false,
+        summaryFailure: 'o modelo recusou',
+      );
+      await openSummaryTab(tester);
+
+      expect(find.text('o modelo recusou'), findsOneWidget);
+      expect(find.textContaining('Ainda sem resumo'), findsNothing);
+      expect(find.text('Abrir Modelo local'), findsNothing);
+    });
+
+    testWidgets('com o LM Studio desligado, leva até o "Ligar"', (
+      tester,
+    ) async {
+      var opened = 0;
+      await pumpDetail(
+        tester,
+        meeting: meetingWith(),
+        isSummarizing: false,
+        summaryFailure: 'O servidor do LM Studio está desligado.',
+        onOpenLocalModel: () => opened++,
+      );
+      await openSummaryTab(tester);
+
+      expect(find.textContaining('Ligue-o em Modelo local'), findsOneWidget);
+
+      await tester.tap(find.text('Abrir Modelo local'));
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(opened, 1);
+    });
+
+    testWidgets('refazendo, o resumo antigo continua abaixo do aviso', (
+      tester,
+    ) async {
+      await pumpDetail(
+        tester,
+        meeting: meetingWith(summary: 'O time fechou o escopo.'),
+        isSummarizing: false,
+        summaryFailure: 'o modelo recusou',
+      );
+      await openSummaryTab(tester);
+
+      expect(find.text('o modelo recusou'), findsOneWidget);
+      expect(find.textContaining('O time fechou o escopo.'), findsOneWidget);
+    });
+  });
 
   group('primeiro resumo', () {
     testWidgets('resumindo, o botão fica na tela carregando', (tester) async {

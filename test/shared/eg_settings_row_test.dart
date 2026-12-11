@@ -3,7 +3,7 @@ import 'package:evergreen/shared/widgets/eg_segmented_control.dart';
 import 'package:evergreen/shared/widgets/eg_settings_card.dart';
 import 'package:evergreen/shared/widgets/eg_settings_row.dart';
 import 'package:evergreen/shared/widgets/eg_toggle.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// A linha de configuração, medida.

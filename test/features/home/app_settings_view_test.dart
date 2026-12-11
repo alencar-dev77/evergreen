@@ -16,7 +16,7 @@ import 'package:evergreen/shared/feature_flags.dart';
 import 'package:evergreen/shared/widgets/eg_confirm_dialog.dart';
 import 'package:evergreen/shared/widgets/eg_settings_row.dart';
 import 'package:evergreen/shared/widgets/eg_toggle.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

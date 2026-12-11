@@ -12,7 +12,7 @@ import 'package:evergreen/features/nest/presentation/views/nest_overlay_view.dar
 import 'package:evergreen/features/nest/presentation/widgets/nest_item_card.dart';
 import 'package:evergreen/features/nest/presentation/widgets/nest_notch_pile.dart';
 import 'package:evergreen/shared/widgets/eg_overlay_shell.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -234,6 +234,41 @@ void main() {
     expect(stateOf(container).items.single.path, path);
   });
 
+  testWidgets('"Esvaziar" tira tudo, e o ⌘Z devolve', (tester) async {
+    final first = writeFile('a.txt');
+    final second = writeFile('b.txt');
+    final container = await pumpPanel(tester, items: [first, second]);
+
+    await tester.tap(find.text('Esvaziar'));
+    await tester.pumpAndSettle();
+
+    expect(stateOf(container).isEmpty, isTrue);
+    expect(files.entries.containsKey(first), isTrue);
+    expect(find.text('2 arquivos tirados da prateleira.'), findsOneWidget);
+    expect(find.text('⌘Z desfaz.'), findsOneWidget);
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.meta);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.meta);
+    await tester.pumpAndSettle();
+
+    expect(stateOf(container).items, hasLength(2));
+  });
+
+  testWidgets('⌘⌫ esvazia a prateleira', (tester) async {
+    final container = await pumpPanel(
+      tester,
+      items: [writeFile('a.txt'), writeFile('b.txt')],
+    );
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.meta);
+    await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.meta);
+    await tester.pumpAndSettle();
+
+    expect(stateOf(container).isEmpty, isTrue);
+  });
+
   testWidgets('puxar a lista arrasta a prateleira inteira para fora', (
     tester,
   ) async {
@@ -419,6 +454,33 @@ void main() {
 
       container.read(nestViewModelProvider.notifier).clearSelection();
       expect(stateOf(container).outgoing, hasLength(2));
+    });
+
+    testWidgets('a pilha também se esvazia, sem abrir a prateleira', (
+      tester,
+    ) async {
+      atNotch();
+      final container = await pumpPanel(
+        tester,
+        items: [writeFile('a.txt'), writeFile('b.txt')],
+      );
+
+      await tester.tap(find.text('Esvaziar'));
+      await tester.pumpAndSettle();
+
+      expect(stateOf(container).isEmpty, isTrue);
+      // Sem barra de dicas, o convite do ⌘Z vem colado ao aviso.
+      expect(
+        find.text('2 arquivos tirados da prateleira. ⌘Z desfaz.'),
+        findsOneWidget,
+      );
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.meta);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.meta);
+      await tester.pumpAndSettle();
+
+      expect(stateOf(container).items, hasLength(2));
     });
 
     testWidgets('vazia, convida a soltar', (tester) async {

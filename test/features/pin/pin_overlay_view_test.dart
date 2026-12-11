@@ -11,7 +11,7 @@ import 'package:evergreen/features/pin/presentation/widgets/pin_preview_pane.dar
 import 'package:evergreen/shared/widgets/eg_key_cap.dart';
 import 'package:evergreen/shared/widgets/eg_search_field.dart';
 import 'package:evergreen/shared/widgets/eg_text_field.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
