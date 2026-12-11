@@ -17,16 +17,16 @@ Domain: produtividade pessoal / utilitário de sistema para macOS.
 **Código aberto, sob a GPL-3.0** ([LICENSE](LICENSE)), num repositório público:
 nada que seja de uma pessoa — caminho de máquina, e-mail, credencial, nome de
 outro projeto — entra no repositório, nem em comentário. Contribuição de fora
-chega por fork e PR para a `validation`; por isso o `version-bump.yml` usa
-`pull_request_target` (num fork, o `pull_request` só lê e o bump não subiria),
-e é seguro só enquanto ele fizer checkout da `validation` pós-merge, nunca do
-head da PR. A armadilha do `pull_request_target`: ele roda o **arquivo do
-workflow que está na `main`**, não o da `validation` — mudança no
-`version-bump.yml` só vale depois da promoção. Por isso o que dá para pôr no
-`bump_version` (que sai do checkout da `validation`) mora nele: o título da PR
-para o CHANGELOG ele mesmo lê do evento. PR de fork que mire a `main` é
-fechada com aviso pelo `fechar-pr-de-fora-na-main.yml`, porque o GitHub não
-deixa travar a base de uma PR.
+chega por fork e PR para a `validation`. **Nenhum workflow usa
+`pull_request_target`**: desde dezembro de 2026 o GitHub o bloqueia por padrão
+em repositório público, e o bump parou por isso a partir da #184 — todo merge
+terminava em "startup failure", sem job. O `version-bump.yml` roda no `push`
+da `validation` (o merge é um push de quem tem escrita, e funciona igual para
+PR de fork) e chama o `bump_version` sem argumento, que descobre as PRs
+mergeadas desde o último bump, a label e os títulos. Por ser `push`, o arquivo
+que vale é o da `validation`. PR de fork que mire a `main` é fechada com aviso
+pelo `fechar-pr-de-fora-na-main.yml`, de hora em hora (`schedule`, que roda o
+arquivo da `main`), porque o GitHub não deixa travar a base de uma PR.
 
 **A [PRIVACY.md](PRIVACY.md) é uma promessa, e muda antes do código.** Ela diz
 o que cada módulo guarda, onde, por quanto tempo, e o que sai do app (o
@@ -920,7 +920,7 @@ UI e microcopy em português (pt-BR).
 - `./scripts/documentos` — os PDFs da `LICENSE` e da `PRIVACY.md`, pelo
   LibreOffice, em `build/documentos`. O `release` o chama e anexa os PDFs.
 - `./scripts/bump_version` — a regra do bump, num lugar só: o `version-bump.yml` o
-  chama com o nível da label, o `preparar-release.yml` com `--build`, e à mão
+  chama sem argumento, o `preparar-release.yml` com `--build`, e à mão
   ele é a rede para quando o Actions está fora do ar. Roda na `validation`,
   **depois** do merge.
 

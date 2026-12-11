@@ -20,6 +20,12 @@ name: Preparar release
 on:
   workflow_dispatch:
 
+# A mesma fila do `version-bump.yml`: o build espera o bump do último merge
+# terminar, em vez de passar na frente dele (o script recusaria).
+concurrency:
+  group: version-bump
+  cancel-in-progress: false
+
 jobs:
   preparar:
     runs-on: ubuntu-latest
