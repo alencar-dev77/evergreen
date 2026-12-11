@@ -413,15 +413,23 @@ class NestViewModel extends Notifier<NestState> {
     state = state.copyWith(items: items, selection: {cursor}, cursor: cursor);
   }
 
-  /// Esvazia a prateleira. Nenhum arquivo é apagado — só a lista de referências.
+  /// "Esvaziar" (`⌘⌫`): tira da prateleira todos os itens de uma vez.
+  ///
+  /// Nenhum arquivo é apagado — só a lista de referências. O `⌘Z` devolve, e o
+  /// aviso diz as duas coisas, porque "esvaziar" ao lado de arquivos soa como
+  /// mandar para o Lixo.
   void clear() {
     if (state.isEmpty) return;
 
-    state = state.copyWith(
-      items: const [],
-      clearSelection: true,
-      clearNotice: true,
-    );
+    final removed = state.items;
+    state = state
+        .copyWith(items: const [], clearSelection: true, clearUndo: true)
+        .copyWith(
+          cleared: removed,
+          notice: removed.length == 1
+              ? '1 arquivo tirado da prateleira'
+              : '${removed.length} arquivos tirados da prateleira',
+        );
   }
 
   void setInvertHeld({required bool isHeld}) {
@@ -500,7 +508,15 @@ class NestViewModel extends Notifier<NestState> {
   /// organizou nada, e contá-la seria contar arquivos que voltaram para onde
   /// estavam.
   Future<void> undo() async {
-    if (_busy || state.lastTransfer == null) return;
+    if (_busy) return;
+
+    final cleared = state.cleared;
+    if (cleared != null) {
+      _restoreCleared(cleared);
+      return;
+    }
+
+    if (state.lastTransfer == null) return;
 
     _busy = true;
     try {
@@ -537,6 +553,24 @@ class NestViewModel extends Notifier<NestState> {
     for (final item in items) {
       unawaited(_channel.requestThumbnail(item.path));
     }
+  }
+
+  /// Devolve o que o "Esvaziar" tirou, na frente do que chegou depois e na
+  /// ordem em que estava. O que voltou a ser solto nesse meio-tempo não se
+  /// repete.
+  void _restoreCleared(List<NestItem> cleared) {
+    final back = {for (final item in cleared) item.path};
+
+    state = state.copyWith(
+      items: [
+        ...cleared,
+        for (final item in state.items)
+          if (!back.contains(item.path)) item,
+      ],
+      clearSelection: true,
+      clearUndo: true,
+      clearNotice: true,
+    );
   }
 
   Future<void> revealInFinder(NestItem item) =>

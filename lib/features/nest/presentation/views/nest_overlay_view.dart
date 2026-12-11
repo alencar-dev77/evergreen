@@ -9,6 +9,7 @@ import '../../../../core/design/app_metrics.dart';
 import '../../../../core/design/eg_tokens.dart';
 import '../../../../core/window/hub_window.dart';
 import '../../../../core/window/overlay_window.dart';
+import '../../../../shared/widgets/eg_button.dart';
 import '../../../../shared/widgets/eg_empty_state.dart';
 import '../../../../shared/widgets/eg_hint_bar.dart';
 import '../../../../shared/widgets/eg_icon.dart';
@@ -84,6 +85,7 @@ class _NestOverlayViewState extends ConsumerState<NestOverlayView> {
       if (entry.value is NestSendIntent ||
           entry.value is NestCloseIntent ||
           entry.value is NestUndoIntent ||
+          entry.value is NestClearIntent ||
           entry.value is NestOpenSettingsIntent)
         entry.key: entry.value,
   };
@@ -238,6 +240,7 @@ class _NestOverlayViewState extends ConsumerState<NestOverlayView> {
                           unawaited(_viewModel.sendToIndex(index)),
                       onDragOut: () => unawaited(_viewModel.beginDragOut()),
                       onOpenShelf: () => unawaited(_openShelf()),
+                      onClear: _viewModel.clear,
                     ),
             ),
           ),
@@ -284,7 +287,27 @@ class _NestOverlayViewState extends ConsumerState<NestOverlayView> {
         if (state.isEmpty)
           _empty(state)
         else ...[
-          NestStackHeader(items: state.items, selected: state.selection.length),
+          Row(
+            children: [
+              Expanded(
+                child: NestStackHeader(
+                  items: state.items,
+                  selected: state.selection.length,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              // Tirar tudo de uma vez, sem passar item por item no `⌫`. Botão
+              // comum, e não o vermelho: nenhum arquivo é tocado, e o `⌘Z`
+              // devolve a prateleira inteira. Ao lado da contagem porque é ela
+              // que ele zera — e é onde a pilha do notch o põe também.
+              EgButton.secondary(
+                label: 'Esvaziar',
+                keycap: '⌘⌫',
+                compact: true,
+                onPressed: _viewModel.clear,
+              ),
+            ],
+          ),
           const SizedBox(height: AppSpacing.lg),
           _items(state),
         ],

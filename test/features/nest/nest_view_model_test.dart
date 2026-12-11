@@ -502,6 +502,80 @@ void main() {
     });
   });
 
+  group('esvaziar', () {
+    test('tira tudo da prateleira sem tocar em arquivo', () async {
+      final container = await makeContainer();
+      final first = writeFile('a.txt');
+      final second = writeFile('b.txt');
+      await viewModelOf(container).addPaths([first, second]);
+
+      viewModelOf(container).clear();
+
+      expect(stateOf(container).isEmpty, isTrue);
+      expect(File(first).existsSync(), isTrue);
+      expect(File(second).existsSync(), isTrue);
+      expect(stateOf(container).notice, '2 arquivos tirados da prateleira');
+      expect(stateOf(container).canUndo, isTrue);
+    });
+
+    test('o ⌘Z devolve tudo, na mesma ordem', () async {
+      final container = await makeContainer();
+      final first = writeFile('a.txt');
+      final second = writeFile('b.txt');
+      await viewModelOf(container).addPaths([first, second]);
+      viewModelOf(container).clear();
+
+      await viewModelOf(container).undo();
+
+      expect(stateOf(container).items.map((item) => item.path), [
+        first,
+        second,
+      ]);
+      expect(stateOf(container).canUndo, isFalse);
+      expect(stateOf(container).notice, isNull);
+    });
+
+    test(
+      'o que chegou depois fica, atrás do que voltou e sem repetir',
+      () async {
+        final container = await makeContainer();
+        final first = writeFile('a.txt');
+        final second = writeFile('b.txt');
+        final third = writeFile('c.txt');
+        await viewModelOf(container).addPaths([first, second]);
+        viewModelOf(container).clear();
+        await viewModelOf(container).addPaths([third, first]);
+
+        await viewModelOf(container).undo();
+
+        expect(stateOf(container).items.map((item) => item.path), [
+          first,
+          second,
+          third,
+        ]);
+      },
+    );
+
+    test('a oferta não atravessa uma reabertura do painel', () async {
+      final container = await makeContainer();
+      await viewModelOf(container).addPaths([writeFile('a.txt')]);
+      viewModelOf(container).clear();
+
+      await viewModelOf(container).prepareForOpen();
+
+      expect(stateOf(container).canUndo, isFalse);
+    });
+
+    test('com a prateleira vazia não faz nada', () async {
+      final container = await makeContainer();
+
+      viewModelOf(container).clear();
+
+      expect(stateOf(container).notice, isNull);
+      expect(stateOf(container).canUndo, isFalse);
+    });
+  });
+
   group('reabrir o painel', () {
     test('marca o que sumiu do disco desde a última vez', () async {
       final container = await makeContainer();

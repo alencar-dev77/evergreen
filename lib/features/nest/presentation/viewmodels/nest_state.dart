@@ -16,6 +16,7 @@ class NestState {
     this.isDragOver = false,
     this.lastTransfer,
     this.lastTransferId,
+    this.cleared,
     this.notice,
   });
 
@@ -68,6 +69,15 @@ class NestState {
   /// apagá-la: desfeita, ela não organizou nada.
   final int? lastTransferId;
 
+  /// O que o "Esvaziar" (`⌘⌫`) tirou, enquanto o `⌘Z` ainda pode devolver.
+  ///
+  /// Esvaziar não pergunta nada: nenhum arquivo é tocado, e uma prateleira
+  /// juntada de seis pastas não merece um diálogo no caminho de quem já
+  /// terminou com ela. A contrapartida é o desfazer — ação destrutiva sem
+  /// pergunta precisa de um. Mesma vida curta da [lastTransfer]: some na
+  /// próxima abertura e no próximo envio.
+  final List<NestItem>? cleared;
+
   /// O que acabou de acontecer, em uma frase — "12 arquivos copiados para
   /// Recibos". Some na próxima coisa que a pessoa fizer.
   final String? notice;
@@ -78,7 +88,8 @@ class NestState {
   NestTransferMode get effectiveMode =>
       isInvertHeld ? defaultMode.inverted : defaultMode;
 
-  bool get canUndo => lastTransfer != null && !lastTransfer!.isEmpty;
+  bool get canUndo =>
+      cleared != null || (lastTransfer != null && !lastTransfer!.isEmpty);
 
   bool get hasDestinations => destinations.isNotEmpty;
 
@@ -129,6 +140,7 @@ class NestState {
     bool? isDragOver,
     NestTransfer? lastTransfer,
     int? lastTransferId,
+    List<NestItem>? cleared,
     String? notice,
     bool clearSelection = false,
     bool clearUndo = false,
@@ -143,6 +155,7 @@ class NestState {
     isDragOver: isDragOver ?? this.isDragOver,
     lastTransfer: clearUndo ? null : lastTransfer ?? this.lastTransfer,
     lastTransferId: clearUndo ? null : lastTransferId ?? this.lastTransferId,
+    cleared: clearUndo ? null : cleared ?? this.cleared,
     notice: clearNotice ? null : notice ?? this.notice,
   );
 }
