@@ -182,7 +182,11 @@ class WindowLocalModelClient implements LocalModelClient {
     if (raw == null) throw _unreachable;
     final code = raw['error'];
     if (code is String) {
-      throw LocalModelException(code, raw['message'] as String? ?? '');
+      throw LocalModelException(
+        code,
+        raw['message'] as String? ?? '',
+        isServerOffline: raw['serverOffline'] == true,
+      );
     }
 
     return LocalModelAnswer.fromMap(raw);
@@ -221,7 +225,11 @@ abstract final class LocalModelHost {
           );
           return answer.toMap();
         } on LocalModelException catch (error) {
-          return {'error': error.code, 'message': error.message};
+          return {
+            'error': error.code,
+            'message': error.message,
+            'serverOffline': error.isServerOffline,
+          };
         } catch (_) {
           return {
             'error': LocalModelException.failed,

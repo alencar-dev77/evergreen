@@ -7,7 +7,6 @@ import '../../../../core/design/app_metrics.dart';
 import '../../../../shared/utils/day_label.dart';
 import '../../../../shared/utils/duration_format.dart';
 import '../../../../shared/widgets/eg_confirm_dialog.dart';
-import '../../../home/presentation/viewmodels/app_screen_request.dart';
 import '../../../home/presentation/viewmodels/hub_detail_view_model.dart';
 import '../../../home/presentation/widgets/hub_detail_region.dart';
 import '../../../home/presentation/viewmodels/app_settings_view_model.dart';
@@ -113,9 +112,7 @@ class EchoReader extends ConsumerWidget {
         onSummarize: () => viewModel.summarize(meeting.id!),
         summaryFailure: failure?.message,
         onOpenLocalModel: failure?.serverOffline ?? false
-            ? () => ref
-                  .read(appScreenRequestProvider.notifier)
-                  .show(AppScreenTarget.localModel)
+            ? viewModel.openLocalModel
             : null,
         onCancelSummary: () => unawaited(viewModel.cancelSummary()),
         onCopy: (kind) => viewModel.copy(meeting.id!, kind),

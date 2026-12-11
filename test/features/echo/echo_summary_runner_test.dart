@@ -456,6 +456,33 @@ void main() {
     expect(later.read(echoLibraryViewModelProvider).summaryFailure, isNull);
   });
 
+  test(
+    'a falha lida com o Hub noutro módulo sobrevive à volta ao Echo',
+    () async {
+      channel.failWith = const EchoException(
+        'summary_failed',
+        'o modelo recusou',
+      );
+      final hub = openHub();
+      addTearDown(hub.dispose);
+      final library = hub.read(echoLibraryViewModelProvider.notifier);
+      await library.load();
+
+      // Pedido do Hub, e a falha chega pela pergunta periódica — com a tela do
+      // Echo fora da vista, ninguém a leu ainda.
+      await library.summarize(meetingId);
+      await pumpEventQueue();
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+
+      // Voltar ao Echo é um `load` novo; o runner já não tem a falha para dar.
+      await library.load();
+
+      final failure = hub.read(echoLibraryViewModelProvider).summaryFailure;
+      expect(failure?.message, 'o modelo recusou');
+      expect(failure?.meetingId, meetingId);
+    },
+  );
+
   /// O modelo não sabe quem é quem: o rótulo da transcrição é a única pista, e
   /// a instrução é o que diz que aquele nome é de quem está pedindo o resumo.
   group('o nome de quem pediu', () {
