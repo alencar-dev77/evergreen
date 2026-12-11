@@ -4,8 +4,8 @@
 # está fora do ar.
 #
 # Normalmente ninguém roda isto à mão: quem bumpa o semver é o
-# `.github/workflows/version-bump.yml`, no merge de uma PR na `validation`,
-# lendo a label `bump:` da própria PR, e quem sobe o build é o botão "Preparar
+# `.github/workflows/version-bump.yml`, no push que o merge de uma PR faz na
+# `validation`, chamando este script sem argumento, e quem sobe o build é o botão "Preparar
 # release" (`preparar-release.yml`). Os dois chamam este script — é a mesma
 # regra, num lugar só. Mas os dois dependem do GitHub Actions estar rodando, e
 # quando o Actions para (billing, incidente, greve de runner) o merge acontece e
@@ -165,7 +165,13 @@ if [ "$MODO_BUILD" = false ] && [ -z "$NIVEL" ]; then
   # último commit de bump — que é justamente o que o CI deixou de processar.
   command -v gh >/dev/null || erro "Sem 'gh' instalado, informe o nível: ./scripts/bump_version patch"
 
-  ultimo_bump="$(git log -1 --format='%cI' --grep='^chore: bump version to' "origin/$BRANCH_BUMP" || true)"
+  # Em UTC e com "Z", no mesmo formato do `mergedAt` do GitHub: a comparação
+  # abaixo é de texto, e o `%cI` traz o fuso de quem commitou. Um bump feito à
+  # mão em -03:00 ("2026-12-10T22:59:31-03:00") perdia para qualquer PR
+  # mergeada no mesmo dia em UTC ("2026-12-11T01:54:26Z"), e as PRs já
+  # bumpadas voltavam como pendentes.
+  ultimo_bump="$(TZ=UTC git log -1 --date=format-local:'%Y-%m-%dT%H:%M:%SZ' --format='%cd' \
+    --grep='^chore: bump version to' "origin/$BRANCH_BUMP" || true)"
   [ -n "$ultimo_bump" ] || erro "Não achei o último commit de bump. Informe o nível na mão."
   azul "→ Último bump: $ultimo_bump"
 
@@ -195,18 +201,6 @@ if [ "$MODO_BUILD" = false ] && [ -z "$NIVEL" ]; then
   # tags marcam o que está publicável, e não há Release por feature pra
   # justificar um número por PR (nem commit onde pendurar os intermediários).
   amarelo "→ Um bump '$NIVEL' cobrindo as PRs acima (a mais forte manda)."
-fi
-
-# No Actions, sem --nota: o título vem do evento da própria PR. É o script que
-# vai buscá-lo, e não só o workflow que o passa, porque o `pull_request_target`
-# roda o workflow da `main` — que fica um passo atrás até a promoção —, mas
-# este script sai do checkout da `validation`. Um workflow velho que não sabe
-# do `--nota` deixava a versão sem linha no CHANGELOG (foi o que aconteceu na
-# 1.0.0). O título é lido pelo `jq` como texto e nunca é executado.
-if [ "$MODO_BUILD" = false ] && [ -z "$NOTAS" ] && [ -n "${GITHUB_EVENT_PATH:-}" ] \
-  && command -v jq >/dev/null; then
-  NOTAS="$(jq -r 'if .pull_request.title then "\(.pull_request.title) (#\(.pull_request.number))" else empty end' \
-    "$GITHUB_EVENT_PATH" 2>/dev/null || true)"
 fi
 
 # --- Cálculo da nova versão -------------------------------------------------

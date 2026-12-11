@@ -1,72 +1,59 @@
 name: Bump version on merge
 
 # A versão sobe quando uma PR é mergeada na `validation`, lendo a label `bump:`
-# da própria PR. A `main` herda o número
-# pela PR de promoção, e por isso ele é decidido **uma vez**: bumpar dos dois
-# lados daria dois números para o mesmo código.
+# dela. A `main` herda o número pela PR de promoção, e por isso ele é decidido
+# **uma vez**: bumpar dos dois lados daria dois números para o mesmo código.
 #
 # O bump é ato de integração, não de feature: na branch da feature, duas PRs
 # abertas ao mesmo tempo subiriam para o mesmo número e conflitariam no
 # `pubspec.yaml`, e a versão seria decidida antes de se saber se a PR entra.
-# `pull_request_target`, e não `pull_request`: numa PR vinda de fork, o
-# `pull_request` recebe um token só de leitura — o `contents: write` abaixo é
-# ignorado — e o push do bump falharia no merge de toda contribuição de fora.
-# É seguro aqui porque o job nunca roda o código da PR: ele faz checkout da
-# `validation` **depois do merge**, que é código que já foi revisado. Não troque
-# o `ref: validation` pelo head da PR.
+#
+# `push` na `validation`, e não `pull_request_target`. Era `pull_request_target`
+# (num fork, o `pull_request` recebe token só de leitura e o push do bump
+# falharia), até o GitHub passar a bloqueá-lo por padrão em repositório público,
+# em dezembro de 2026: todo merge terminava em "startup failure", sem job e sem
+# bump. O `push` resolve o mesmo problema por outro lado — o merge **é** um
+# push, feito por quem tem escrita, e o código que roda é o da `validation` já
+# mergeada. De quebra, o workflow que vale é o desta branch, e não mais o da
+# `main`: mudança aqui vale no merge seguinte, sem esperar a promoção.
+#
+# Quem decide o que bumpar é o `bump_version` sem argumento: ele lista as PRs
+# mergeadas na `validation` depois do último commit de bump, pega a label mais
+# forte e escreve uma linha de CHANGELOG por título. Push que não é merge de PR
+# (o próprio bump feito à mão, um commit direto) não acha PR pendente e sai sem
+# fazer nada. O commit de bump deste job não dispara outro: push feito com o
+# `GITHUB_TOKEN` não aciona workflow.
 on:
-  pull_request_target:
-    types: [closed]
+  push:
     branches: [validation]
+
+# Dois merges em sequência viram dois runs na fila, nunca dois ao mesmo tempo:
+# o segundo faz checkout depois de o primeiro ter enviado o bump, e acha só o
+# que sobrou.
+concurrency:
+  group: version-bump
+  cancel-in-progress: false
 
 jobs:
   bump:
-    if: github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      pull-requests: read
     steps:
       - uses: actions/checkout@v4
         with:
           ref: validation
           fetch-depth: 0
 
-      - name: Determine bump type from PR label
-        id: bump
-        env:
-          LABELS: ${{ toJson(github.event.pull_request.labels.*.name) }}
-        run: |
-          if echo "$LABELS" | grep -q "bump:major"; then
-            echo "type=major" >> "$GITHUB_OUTPUT"
-          elif echo "$LABELS" | grep -q "bump:minor"; then
-            echo "type=minor" >> "$GITHUB_OUTPUT"
-          elif echo "$LABELS" | grep -q "bump:patch"; then
-            echo "type=patch" >> "$GITHUB_OUTPUT"
-          else
-            echo "type=none" >> "$GITHUB_OUTPUT"
-          fi
-
-      # Sobe SÓ o semver — o build number (`+N`) fica intacto e sobe uma vez por
-      # release, pelo `preparar-release.yml`. Se subisse aqui, contaria merges
-      # em vez de publicações.
-      #
-      # Quem calcula, commita, tagueia e envia é o `bump_version` — o mesmo que
-      # se roda na mão quando o Actions está fora do ar. Eram duas
-      # implementações da mesma regra, e o defeito morava justamente aí: o
-      # `cider bump <nível>` zerava o build antes do `cider bump build`, então
-      # todo bump saía `+1` e o número não distinguia publicação nenhuma.
-      #
-      # O título da PR vira a linha do CHANGELOG.md. Ele entra por variável de
-      # ambiente, nunca interpolado no `run`: o título é texto de quem abriu a
-      # PR — num fork, um desconhecido —, e um `${{ }}` dentro do script seria
-      # código dele rodando com o token de escrita.
+      # O título de cada PR vira a linha do CHANGELOG.md. Ele é lido pelo `gh`
+      # dentro do script, como texto, e nunca interpolado aqui: um `${{ }}` com
+      # o título dentro do `run` seria código de quem abriu a PR rodando com o
+      # token de escrita.
       - name: Bump version, commit, tag and push
-        if: steps.bump.outputs.type != 'none'
         env:
-          NIVEL: ${{ steps.bump.outputs.type }}
-          TITULO: ${{ github.event.pull_request.title }}
-          NUMERO: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          ./scripts/bump_version "$NIVEL" --nota "$TITULO (#$NUMERO)" --push
+          ./scripts/bump_version --push

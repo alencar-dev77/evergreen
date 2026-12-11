@@ -94,7 +94,8 @@ Finder quem arruma a janela do `.dmg`. Detalhes em
 São dois números, e cada um sobe por um motivo:
 
 - **Semver (`0.33.0`)** — sobe a cada PR mergeada na `validation`, pela label
-  `bump:patch|minor|major`. Quem faz é o `version-bump.yml`.
+  `bump:patch|minor|major`. Quem faz é o `version-bump.yml`, no push que o
+  merge faz na `validation`, chamando o `bump_version` sem argumento.
 - **Build (`+2`)** — sobe uma vez por publicação, no "Preparar release". Quem
   faz é o `preparar-release.yml`.
 
