@@ -175,20 +175,51 @@ enum KeyboardLockChannel {
     }
   }
 
-  /// É tecla de sistema (brilho, volume, mídia)?
+  /// Quanto a thread do tap espera a principal dizer o subtipo.
+  ///
+  /// Curto de propósito: enquanto o callback não volta, o WindowServer segura
+  /// o teclado da sessão inteira, e o aviso de timeout que religaria o tap
+  /// chegaria por este mesmo callback — preso. Bem abaixo do segundo que o
+  /// sistema tolera, e folgado para montar um `NSEvent`.
+  private static let mainAnswerTimeout = DispatchTimeInterval.milliseconds(100)
+
+  /// É tecla de sistema (brilho, volume, mídia) — ou não deu para saber?
   ///
   /// O `NSEvent` é montado **na thread principal**, a única em que o AppKit o
-  /// aceita sem abortar (ver o topo do arquivo). A espera é curta — o evento de
-  /// sistema é raro, e montar um `NSEvent` é barato —, e não trava: nada na
-  /// principal espera pela thread do tap. Se a principal estiver ocupada por
-  /// mais de um segundo, o sistema desliga o tap, e o `tapDisabledByTimeout`
-  /// acima o religa.
+  /// aceita sem abortar (ver o topo do arquivo). Assíncrono, com espera curta,
+  /// e não `main.sync`: com a principal ocupada (o Dart dos dois engines roda
+  /// nela), um `sync` prenderia o tap, o sistema o desligaria e as teclas
+  /// vazariam até ela se soltar. Sem resposta a tempo, o evento é engolido —
+  /// o lado seguro de um bloqueio; no pior caso vai junto um botão extra do
+  /// mouse, que não é saída nenhuma.
   ///
   /// O subtipo também aparece em campos do `CGEvent` (o 83 e o 99), mas eles
   /// não são públicos, e uma versão do macOS que os mudasse soltaria o volume
   /// e o brilho sem erro nenhum.
   private static func isAuxControl(_ event: CGEvent) -> Bool {
-    let read = { NSEvent(cgEvent: event)?.subtype.rawValue == auxControlButtons }
-    return Thread.isMainThread ? read() : DispatchQueue.main.sync(execute: read)
+    if Thread.isMainThread { return subtypeIsAuxControl(event) }
+
+    let answer = SubtypeAnswer()
+    DispatchQueue.main.async {
+      answer.isAuxControl = subtypeIsAuxControl(event)
+      answer.ready.signal()
+    }
+
+    guard answer.ready.wait(timeout: .now() + mainAnswerTimeout) == .success else {
+      return true
+    }
+    return answer.isAuxControl
   }
+
+  private static func subtypeIsAuxControl(_ event: CGEvent) -> Bool {
+    NSEvent(cgEvent: event)?.subtype.rawValue == auxControlButtons
+  }
+}
+
+/// A resposta da principal para a thread do tap. Escrita antes do `signal` e
+/// lida só depois de um `wait` que deu certo — o semáforo ordena as duas. Se a
+/// espera estoura, a principal ainda escreve aqui depois, e ninguém lê.
+private final class SubtypeAnswer: @unchecked Sendable {
+  let ready = DispatchSemaphore(value: 0)
+  var isAuxControl = true
 }
