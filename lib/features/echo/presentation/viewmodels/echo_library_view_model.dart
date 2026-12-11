@@ -63,6 +63,21 @@ class EchoSearchEntry {
   final MeetingHit? hit;
 }
 
+/// O último resumo pedido que não saiu, e de qual reunião ele era.
+class EchoSummaryFailure {
+  const EchoSummaryFailure({
+    required this.meetingId,
+    required this.message,
+    this.serverOffline = false,
+  });
+
+  final int meetingId;
+  final String message;
+
+  /// Foi o servidor do LM Studio desligado — ver [EchoSummaryStatus].
+  final bool serverOffline;
+}
+
 class EchoLibraryState {
   const EchoLibraryState({
     this.meetings = const [],
@@ -71,6 +86,7 @@ class EchoLibraryState {
     this.summarizingId,
     this.progress,
     this.errorMessage,
+    this.summaryFailure,
     this.query = '',
     this.results = const [],
     this.activeEntry,
@@ -89,6 +105,13 @@ class EchoLibraryState {
   final (int, int)? progress;
 
   final String? errorMessage;
+
+  /// Por que o último "Resumir" não deu em resumo.
+  ///
+  /// À parte do [errorMessage] porque é da leitura de uma reunião, e não da
+  /// lista: aparecia no pé da lista de reuniões, longe do botão que o pediu, e
+  /// com a leitura aberta ao lado o "Resumir" parecia não ter feito nada.
+  final EchoSummaryFailure? summaryFailure;
 
   /// O que está escrito na busca. Vazio, a lista é a de sempre.
   final String query;
@@ -138,6 +161,7 @@ class EchoLibraryState {
     int? summarizingId,
     (int, int)? progress,
     String? errorMessage,
+    EchoSummaryFailure? summaryFailure,
     String? query,
     List<MeetingSearchResult>? results,
     int? activeEntry,
@@ -145,6 +169,7 @@ class EchoLibraryState {
     bool clearSelection = false,
     bool clearSummarizing = false,
     bool clearError = false,
+    bool clearSummaryFailure = false,
     bool clearActiveEntry = false,
     bool clearJump = false,
   }) {
@@ -157,6 +182,9 @@ class EchoLibraryState {
           : (summarizingId ?? this.summarizingId),
       progress: clearSummarizing ? null : (progress ?? this.progress),
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+      summaryFailure: clearSummaryFailure
+          ? null
+          : (summaryFailure ?? this.summaryFailure),
       query: query ?? this.query,
       results: results ?? this.results,
       activeEntry: clearActiveEntry ? null : (activeEntry ?? this.activeEntry),
@@ -236,6 +264,10 @@ class EchoLibraryViewModel extends Notifier<EchoLibraryState> {
       summaries: summaries,
       selectedId: state.selectedId ?? meetings.firstOrNull?.id,
       clearError: true,
+      // Uma falha que ainda não foi contada vem no `_syncSummary` logo abaixo;
+      // a que já foi não sobrevive à volta à tela — quem foi ligar o servidor
+      // e voltou não precisa ler de novo que ele estava desligado.
+      clearSummaryFailure: true,
     );
     _refreshSearch();
 
@@ -534,6 +566,15 @@ class EchoLibraryViewModel extends Notifier<EchoLibraryState> {
       return;
     }
 
+    final failedId = status.failedMeetingId;
+    final failure = status.errorMessage == null || failedId == null
+        ? null
+        : EchoSummaryFailure(
+            meetingId: failedId,
+            message: status.errorMessage!,
+            serverOffline: status.serverOffline,
+          );
+
     state = state.copyWith(
       // O trabalho acabou desde a última pergunta: a lista é relida para que o
       // resumo recém-gravado apareça. Só nessa transição — reler a cada meio
@@ -542,8 +583,11 @@ class EchoLibraryViewModel extends Notifier<EchoLibraryState> {
       summarizingId: status.meetingId,
       progress: status.isRunning ? (status.done, status.total) : null,
       clearSummarizing: !status.isRunning,
-      errorMessage: status.errorMessage,
-      clearError: status.errorMessage == null,
+      // A falha é contada uma vez pelo runner, e fica aqui até um resumo novo
+      // começar ou terminar bem — senão a pergunta seguinte a apagaria antes
+      // de a pessoa ler.
+      summaryFailure: failure,
+      clearSummaryFailure: failure == null && (status.isRunning || wasRunning),
     );
     if (wasRunning && !status.isRunning) _refreshSearch();
 

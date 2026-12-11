@@ -7,6 +7,7 @@ import 'package:evergreen/features/echo/data/echo_repository.dart';
 import 'package:evergreen/features/echo/data/echo_summary_runner.dart';
 import 'package:evergreen/features/echo/models/echo_capabilities.dart';
 import 'package:evergreen/features/echo/models/echo_settings.dart';
+import 'package:evergreen/features/echo/models/echo_summary_status.dart';
 import 'package:evergreen/features/echo/models/meeting.dart';
 import 'package:evergreen/features/echo/models/meeting_segment.dart';
 import 'package:evergreen/features/echo/models/transcription_language.dart';
@@ -383,10 +384,13 @@ void main() {
       await runner.start(longMeetingId);
       await pumpEventQueue();
 
-      expect(
-        (await runner.status()).errorMessage,
-        'O servidor do LM Studio está desligado.',
-      );
+      final status = await runner.status();
+      expect(status.errorMessage, 'O servidor do LM Studio está desligado.');
+      // É o que deixa a leitura levar até o "Ligar", e o que atravessa o canal
+      // até o Hub.
+      expect(status.serverOffline, isTrue);
+      expect(status.failedMeetingId, longMeetingId);
+      expect(EchoSummaryStatus.fromMap(status.toMap()).serverOffline, isTrue);
       expect(channel.summarizedTexts, isEmpty);
       expect(repository.findById(longMeetingId)!.hasSummary, isFalse);
     });
@@ -436,10 +440,11 @@ void main() {
     addTearDown(hub.dispose);
     await hub.read(echoLibraryViewModelProvider.notifier).load();
 
-    expect(
-      hub.read(echoLibraryViewModelProvider).errorMessage,
-      'o modelo recusou',
-    );
+    final failure = hub.read(echoLibraryViewModelProvider).summaryFailure;
+    expect(failure?.message, 'o modelo recusou');
+    // Da reunião que pediu: é na leitura dela que o aviso aparece.
+    expect(failure?.meetingId, meetingId);
+    expect(failure?.serverOffline, isFalse);
     expect(repository.findById(meetingId)!.hasSummary, isFalse);
 
     // Contada uma vez, e só. Guardá-la faria a mesma falha reaparecer em toda
@@ -448,7 +453,7 @@ void main() {
     addTearDown(later.dispose);
     await later.read(echoLibraryViewModelProvider.notifier).load();
 
-    expect(later.read(echoLibraryViewModelProvider).errorMessage, isNull);
+    expect(later.read(echoLibraryViewModelProvider).summaryFailure, isNull);
   });
 
   /// O modelo não sabe quem é quem: o rótulo da transcrição é a única pista, e

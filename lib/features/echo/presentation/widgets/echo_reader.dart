@@ -7,6 +7,7 @@ import '../../../../core/design/app_metrics.dart';
 import '../../../../shared/utils/day_label.dart';
 import '../../../../shared/utils/duration_format.dart';
 import '../../../../shared/widgets/eg_confirm_dialog.dart';
+import '../../../home/presentation/viewmodels/app_screen_request.dart';
 import '../../../home/presentation/viewmodels/hub_detail_view_model.dart';
 import '../../../home/presentation/widgets/hub_detail_region.dart';
 import '../../../home/presentation/viewmodels/app_settings_view_model.dart';
@@ -47,6 +48,10 @@ class EchoReader extends ConsumerWidget {
     final playback = ref.watch(echoPlaybackViewModelProvider);
     final player = ref.read(echoPlaybackViewModelProvider.notifier);
     final isPlayable = playback.meetingId == meeting.id;
+
+    final failure = library.summaryFailure?.meetingId == meeting.id
+        ? library.summaryFailure
+        : null;
 
     return HubDetailRegion(
       width: width,
@@ -106,6 +111,12 @@ class EchoReader extends ConsumerWidget {
         isSummarizing: library.summarizingId == meeting.id,
         progress: library.progress,
         onSummarize: () => viewModel.summarize(meeting.id!),
+        summaryFailure: failure?.message,
+        onOpenLocalModel: failure?.serverOffline ?? false
+            ? () => ref
+                  .read(appScreenRequestProvider.notifier)
+                  .show(AppScreenTarget.localModel)
+            : null,
         onCancelSummary: () => unawaited(viewModel.cancelSummary()),
         onCopy: (kind) => viewModel.copy(meeting.id!, kind),
         onExport: (kind) => viewModel.export(meeting.id!, kind),

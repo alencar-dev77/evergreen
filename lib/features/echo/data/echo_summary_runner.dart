@@ -294,14 +294,21 @@ class LocalEchoSummaryRunner implements EchoSummaryRunner {
       return;
     } on LocalModelException catch (error) {
       if (!_isCurrent(generation)) return;
-      _status = EchoSummaryStatus(errorMessage: error.message);
+      _status = EchoSummaryStatus(
+        errorMessage: error.message,
+        failedMeetingId: meetingId,
+        serverOffline: error.isServerOffline,
+      );
     } catch (error) {
       // Nada aqui roda sob uma tela: uma exceção não prevista escapando de um
       // `unawaited` derrubaria o engine que segura a gravação, o cronômetro e
       // a captura do clipboard. O resumo é a única coisa que pode falhar.
       // O pedido que o cancelamento interrompeu também cai aqui, e sai calado.
       if (!_isCurrent(generation)) return;
-      _status = EchoSummaryStatus(errorMessage: 'O resumo falhou: $error');
+      _status = EchoSummaryStatus(
+        errorMessage: 'O resumo falhou: $error',
+        failedMeetingId: meetingId,
+      );
     }
   }
 
