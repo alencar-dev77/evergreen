@@ -244,7 +244,7 @@ void main() {
 
     expect(stateOf(container).isEmpty, isTrue);
     expect(files.entries.containsKey(first), isTrue);
-    expect(find.text('2 arquivos tirados da prateleira'), findsOneWidget);
+    expect(find.text('2 arquivos tirados da prateleira.'), findsOneWidget);
     expect(find.text('⌘Z desfaz.'), findsOneWidget);
 
     await tester.sendKeyDownEvent(LogicalKeyboardKey.meta);
@@ -469,7 +469,18 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(stateOf(container).isEmpty, isTrue);
-      expect(find.text('2 arquivos tirados da prateleira'), findsOneWidget);
+      // Sem barra de dicas, o convite do ⌘Z vem colado ao aviso.
+      expect(
+        find.text('2 arquivos tirados da prateleira. ⌘Z desfaz.'),
+        findsOneWidget,
+      );
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.meta);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.meta);
+      await tester.pumpAndSettle();
+
+      expect(stateOf(container).items, hasLength(2));
     });
 
     testWidgets('vazia, convida a soltar', (tester) async {

@@ -76,8 +76,8 @@ class _NestOverlayViewState extends ConsumerState<NestOverlayView> {
   /// Quantas linhas cabem antes de a lista começar a rolar.
   static const _visibleItems = 6;
 
-  /// O teclado da pilha do notch: só o que ela mostra — as pastas, desfazer,
-  /// fechar e as preferências. Tirar, andar e escolher agiriam sobre uma
+  /// O teclado da pilha do notch: só o que ela mostra — as pastas, esvaziar,
+  /// desfazer, fechar e as preferências. Tirar, andar e escolher agiriam sobre uma
   /// seleção que a pilha não desenha, e apagar o que não se vê é o pior
   /// tipo de surpresa.
   static final _pileShortcuts = <ShortcutActivator, Intent>{

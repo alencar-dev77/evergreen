@@ -145,6 +145,7 @@ class NestState {
     bool clearSelection = false,
     bool clearUndo = false,
     bool clearNotice = false,
+    bool clearCleared = false,
   }) => NestState(
     items: items ?? this.items,
     destinations: destinations ?? this.destinations,
@@ -155,7 +156,7 @@ class NestState {
     isDragOver: isDragOver ?? this.isDragOver,
     lastTransfer: clearUndo ? null : lastTransfer ?? this.lastTransfer,
     lastTransferId: clearUndo ? null : lastTransferId ?? this.lastTransferId,
-    cleared: clearUndo ? null : cleared ?? this.cleared,
+    cleared: clearUndo || clearCleared ? null : cleared ?? this.cleared,
     notice: clearNotice ? null : notice ?? this.notice,
   );
 }

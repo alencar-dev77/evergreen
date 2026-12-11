@@ -419,7 +419,9 @@ class NestViewModel extends Notifier<NestState> {
   /// aviso diz as duas coisas, porque "esvaziar" ao lado de arquivos soa como
   /// mandar para o Lixo.
   void clear() {
-    if (state.isEmpty) return;
+    // Com um envio ou um desfazer em curso, esvaziar guardaria para o `⌘Z`
+    // linhas que estão mudando de lugar naquele instante.
+    if (_busy || state.isEmpty) return;
 
     final removed = state.items;
     state = state
@@ -427,8 +429,8 @@ class NestViewModel extends Notifier<NestState> {
         .copyWith(
           cleared: removed,
           notice: removed.length == 1
-              ? '1 arquivo tirado da prateleira'
-              : '${removed.length} arquivos tirados da prateleira',
+              ? '1 arquivo tirado da prateleira.'
+              : '${removed.length} arquivos tirados da prateleira.',
         );
   }
 
@@ -498,6 +500,9 @@ class NestViewModel extends Notifier<NestState> {
       lastTransfer: transfer.isEmpty ? null : transfer,
       lastTransferId: transfer.isEmpty ? null : id,
       clearUndo: transfer.isEmpty,
+      // O envio é a última coisa feita: o `⌘Z` seguinte é dele, e não do
+      // "Esvaziar" de antes.
+      clearCleared: true,
       notice: _noticeFor(transfer, destination),
     );
   }
@@ -571,6 +576,14 @@ class NestViewModel extends Notifier<NestState> {
       clearUndo: true,
       clearNotice: true,
     );
+
+    // A miniatura que chegou com a prateleira já vazia não achou a linha, e
+    // ficou sem lugar: é pedida de novo.
+    for (final item in cleared) {
+      if (item.thumbnail == null) {
+        unawaited(_channel.requestThumbnail(item.path));
+      }
+    }
   }
 
   Future<void> revealInFinder(NestItem item) =>

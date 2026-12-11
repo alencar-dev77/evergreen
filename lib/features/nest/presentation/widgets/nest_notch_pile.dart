@@ -106,7 +106,13 @@ class NestNotchPile extends StatelessWidget {
         const SizedBox(width: AppSpacing.sm),
         Flexible(
           child: Text(
-            notice ?? 'Solte aqui',
+            // Sem barra de dicas na pilha, o convite do `⌘Z` vem colado ao
+            // aviso — senão o "Esvaziar" daqui seria um gesto sem volta à vista.
+            notice == null
+                ? 'Solte aqui'
+                : state.canUndo
+                ? '$notice ⌘Z desfaz.'
+                : notice,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: state.isDragOver && notice == null

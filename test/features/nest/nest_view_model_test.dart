@@ -514,7 +514,7 @@ void main() {
       expect(stateOf(container).isEmpty, isTrue);
       expect(File(first).existsSync(), isTrue);
       expect(File(second).existsSync(), isTrue);
-      expect(stateOf(container).notice, '2 arquivos tirados da prateleira');
+      expect(stateOf(container).notice, '2 arquivos tirados da prateleira.');
       expect(stateOf(container).canUndo, isTrue);
     });
 
@@ -555,6 +555,35 @@ void main() {
         ]);
       },
     );
+
+    test('depois de um envio, o ⌘Z desfaz o envio, não o esvaziar', () async {
+      final container = await makeContainer(mode: NestTransferMode.move);
+      final first = writeFile('a.txt');
+      final later = writeFile('c.txt', 'depois');
+      await viewModelOf(container).addPaths([first]);
+      viewModelOf(container).clear();
+      await viewModelOf(container).addPaths([later]);
+      await viewModelOf(container).sendToIndex(0);
+
+      await viewModelOf(container).undo();
+
+      expect(File(later).readAsStringSync(), 'depois');
+      expect(stateOf(container).items.map((item) => item.path), [later]);
+      expect(transfers.rows, isEmpty);
+    });
+
+    test('a miniatura que faltava é pedida de novo na volta', () async {
+      final container = await makeContainer();
+      final path = writeFile('a.txt');
+      await viewModelOf(container).addPaths([path]);
+      viewModelOf(container).clear();
+      final asked = channel.thumbnailsRequested.length;
+
+      await viewModelOf(container).undo();
+
+      expect(channel.thumbnailsRequested.length, asked + 1);
+      expect(channel.thumbnailsRequested.last, path);
+    });
 
     test('a oferta não atravessa uma reabertura do painel', () async {
       final container = await makeContainer();
