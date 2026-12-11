@@ -920,7 +920,7 @@ UI e microcopy em português (pt-BR).
 - `./scripts/documentos` — os PDFs da `LICENSE` e da `PRIVACY.md`, pelo
   LibreOffice, em `build/documentos`. O `release` o chama e anexa os PDFs.
 - `./scripts/bump_version` — a regra do bump, num lugar só: o `version-bump.yml` o
-  chama com o nível da label, o `preparar-release.yml` com `--build`, e à mão
+  chama sem argumento, o `preparar-release.yml` com `--build`, e à mão
   ele é a rede para quando o Actions está fora do ar. Roda na `validation`,
   **depois** do merge.
 

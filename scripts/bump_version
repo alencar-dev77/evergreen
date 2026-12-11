@@ -139,7 +139,7 @@ fi
 verde "✓ Em dia com origin/$BRANCH_BUMP ($(git rev-parse --short HEAD))"
 
 # --- Nível do bump ----------------------------------------------------------
-# Mesma precedência do workflow: major > minor > patch.
+# Precedência: major > minor > patch.
 nivel_das_labels() {
   local labels="$1"
   if   echo "$labels" | grep -q "bump:major"; then echo "major"
@@ -160,29 +160,50 @@ if [ "$MODO_BUILD" = false ] && [ -n "$PR_ALVO" ]; then
   azul "→ PR #$PR_ALVO: label bump:$NIVEL"
 fi
 
+# PRs mergeadas na validation depois do último commit de bump, a mais nova
+# primeiro. Quem responde é o histórico do git, e não o `mergedAt` do GitHub:
+# comparar datas dependia do fuso de quem commitou, perdia a PR mergeada no
+# mesmo segundo do bump, e o `gh pr list --limit` corta pela data em que a PR
+# foi *aberta* — uma PR de fork antiga, mergeada hoje, sumia sem bump. Os merges
+# do GitHub dizem o número na mensagem ("Merge pull request #N", ou "(#N)" no
+# fim, se um dia for squash).
+prs_sem_bump() {
+  local ultimo
+  ultimo="$(git log -1 --first-parent --format='%H' --grep='^chore: bump version to' "origin/$BRANCH_BUMP")"
+  [ -n "$ultimo" ] || erro "Não achei o último commit de bump. Informe o nível na mão."
+  git log --first-parent --format='%s' "$ultimo..origin/$BRANCH_BUMP" \
+    | sed -n -e 's/^Merge pull request #\([0-9][0-9]*\) .*/\1/p' -e 's/.*(#\([0-9][0-9]*\))$/\1/p'
+}
+
+# O build marca o mesmo commit de bump que o semver procura. Somar o build com
+# uma PR ainda sem semver a esconderia para sempre: o próximo bump começaria a
+# contar depois dela.
+if [ "$MODO_BUILD" = true ]; then
+  sem_bump="$(prs_sem_bump | tr '\n' ' ')"
+  if [ -n "$sem_bump" ]; then
+    erro "Há PR mergeada sem bump de versão ($sem_bump). Espere o 'Bump version on merge' terminar, ou rode './scripts/bump_version --push' antes."
+  fi
+fi
+
 if [ "$MODO_BUILD" = false ] && [ -z "$NIVEL" ]; then
-  # Sem nível explícito: descobre o que foi mergeado na validation desde o
-  # último commit de bump — que é justamente o que o CI deixou de processar.
+  # Sem nível explícito: o que foi mergeado na validation desde o último bump.
+  # É o caminho do Actions, por isso nenhum erro do `gh` vira "nada a fazer".
   command -v gh >/dev/null || erro "Sem 'gh' instalado, informe o nível: ./scripts/bump_version patch"
 
-  # Em UTC e com "Z", no mesmo formato do `mergedAt` do GitHub: a comparação
-  # abaixo é de texto, e o `%cI` traz o fuso de quem commitou. Um bump feito à
-  # mão em -03:00 ("2026-12-10T22:59:31-03:00") perdia para qualquer PR
-  # mergeada no mesmo dia em UTC ("2026-12-11T01:54:26Z"), e as PRs já
-  # bumpadas voltavam como pendentes.
-  ultimo_bump="$(TZ=UTC git log -1 --date=format-local:'%Y-%m-%dT%H:%M:%SZ' --format='%cd' \
-    --grep='^chore: bump version to' "origin/$BRANCH_BUMP" || true)"
-  [ -n "$ultimo_bump" ] || erro "Não achei o último commit de bump. Informe o nível na mão."
-  azul "→ Último bump: $ultimo_bump"
-
-  pendentes="$(gh pr list --state merged --base "$BRANCH_BUMP" --limit 30 \
-    --json number,title,mergedAt,labels \
-    -q "[.[] | select(.mergedAt > \"$ultimo_bump\")] | .[] | \"\(.number)\t\([.labels[].name] | join(\",\"))\t\(.title)\"" || true)"
-
-  if [ -z "$pendentes" ]; then
+  numeros="$(prs_sem_bump)"
+  if [ -z "$numeros" ]; then
     amarelo "Nenhuma PR mergeada na $BRANCH_BUMP depois do último bump — nada a fazer."
     exit 0
   fi
+
+  pendentes=""
+  for num in $numeros; do
+    linha="$(gh pr view "$num" --json number,title,labels \
+      -q '"\(.number)\t\([.labels[].name] | join(","))\t\(.title)"')" \
+      || erro "Não consegui ler a PR #$num pelo 'gh'."
+    pendentes="${pendentes:+$pendentes
+}$linha"
+  done
 
   echo
   azul "PRs mergeadas sem bump:"

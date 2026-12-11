@@ -17,8 +17,8 @@ name: Bump version on merge
 # mergeada. De quebra, o workflow que vale é o desta branch, e não mais o da
 # `main`: mudança aqui vale no merge seguinte, sem esperar a promoção.
 #
-# Quem decide o que bumpar é o `bump_version` sem argumento: ele lista as PRs
-# mergeadas na `validation` depois do último commit de bump, pega a label mais
+# Quem decide o que bumpar é o `bump_version` sem argumento: ele lê no git os
+# merges de PR na `validation` depois do último commit de bump, pega a label mais
 # forte e escreve uma linha de CHANGELOG por título. Push que não é merge de PR
 # (o próprio bump feito à mão, um commit direto) não acha PR pendente e sai sem
 # fazer nada. O commit de bump deste job não dispara outro: push feito com o
@@ -29,7 +29,7 @@ on:
 
 # Dois merges em sequência viram dois runs na fila, nunca dois ao mesmo tempo:
 # o segundo faz checkout depois de o primeiro ter enviado o bump, e acha só o
-# que sobrou.
+# que sobrou. O "Preparar release" entra na mesma fila.
 concurrency:
   group: version-bump
   cancel-in-progress: false
