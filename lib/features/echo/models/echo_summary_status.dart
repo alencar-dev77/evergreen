@@ -10,6 +10,8 @@ class EchoSummaryStatus {
     this.done = 0,
     this.total = 0,
     this.errorMessage,
+    this.failedMeetingId,
+    this.serverOffline = false,
   });
 
   /// A reunião sendo resumida agora, ou `null` quando não há trabalho em curso.
@@ -27,6 +29,14 @@ class EchoSummaryStatus {
   /// quando ele reabre.
   final String? errorMessage;
 
+  /// De qual reunião é o [errorMessage]: é na leitura dela que ele aparece,
+  /// ao lado do "Resumir" que o pediu.
+  final int? failedMeetingId;
+
+  /// A falha foi o servidor do LM Studio desligado — a única que se conserta
+  /// com um clique, e por isso a única que leva a algum lugar.
+  final bool serverOffline;
+
   bool get isRunning => meetingId != null;
 
   Map<String, Object?> toMap() => {
@@ -34,6 +44,8 @@ class EchoSummaryStatus {
     'done': done,
     'total': total,
     'errorMessage': errorMessage,
+    'failedMeetingId': failedMeetingId,
+    'serverOffline': serverOffline,
   };
 
   static EchoSummaryStatus fromMap(Map<Object?, Object?> map) {
@@ -42,6 +54,8 @@ class EchoSummaryStatus {
       done: map['done'] as int? ?? 0,
       total: map['total'] as int? ?? 0,
       errorMessage: map['errorMessage'] as String?,
+      failedMeetingId: map['failedMeetingId'] as int?,
+      serverOffline: map['serverOffline'] as bool? ?? false,
     );
   }
 }

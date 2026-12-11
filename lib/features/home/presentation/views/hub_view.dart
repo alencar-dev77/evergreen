@@ -25,6 +25,7 @@ import '../../../track/presentation/widgets/track_reader.dart';
 import '../../../../core/window/hub_destination.dart';
 import '../../models/evergreen_module.dart';
 import '../viewmodels/hub_detail_view_model.dart';
+import '../viewmodels/app_screen_request.dart';
 import '../viewmodels/app_settings_view_model.dart';
 import '../viewmodels/hub_intro_view_model.dart';
 import '../viewmodels/module_settings_view_model.dart';
@@ -215,6 +216,12 @@ class _HubViewState extends ConsumerState<HubView> {
       HubWindowChannel.setDetailWidth(
         next ? HubDetailRegion.preferredWidth : 0,
       );
+    });
+    // Outra tela pediu um ponto da do aplicativo (o "Ligar" do LM Studio, a
+    // partir do resumo que não saiu): o Hub troca, e a tela do aplicativo,
+    // ao nascer, atende o pedido. Ver [AppScreenRequest].
+    ref.listen<AppScreenTarget?>(appScreenRequestProvider, (previous, next) {
+      if (next != null && _selected != null) _select(null);
     });
 
     return Scaffold(

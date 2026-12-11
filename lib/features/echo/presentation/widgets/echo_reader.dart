@@ -48,6 +48,10 @@ class EchoReader extends ConsumerWidget {
     final player = ref.read(echoPlaybackViewModelProvider.notifier);
     final isPlayable = playback.meetingId == meeting.id;
 
+    final failure = library.summaryFailure?.meetingId == meeting.id
+        ? library.summaryFailure
+        : null;
+
     return HubDetailRegion(
       width: width,
       onClose: () => ref.read(hubDetailProvider.notifier).close(),
@@ -106,6 +110,10 @@ class EchoReader extends ConsumerWidget {
         isSummarizing: library.summarizingId == meeting.id,
         progress: library.progress,
         onSummarize: () => viewModel.summarize(meeting.id!),
+        summaryFailure: failure?.message,
+        onOpenLocalModel: failure?.serverOffline ?? false
+            ? viewModel.openLocalModel
+            : null,
         onCancelSummary: () => unawaited(viewModel.cancelSummary()),
         onCopy: (kind) => viewModel.copy(meeting.id!, kind),
         onExport: (kind) => viewModel.export(meeting.id!, kind),

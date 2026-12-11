@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/providers.dart';
 import '../../../../core/local_model/local_model.dart';
 import '../../../../core/storage/export_service.dart';
+import '../../../home/presentation/viewmodels/app_screen_request.dart';
 import '../../../home/presentation/viewmodels/app_settings_view_model.dart';
 import '../../data/echo_channel.dart';
 import '../../data/echo_repository.dart';
@@ -63,6 +64,21 @@ class EchoSearchEntry {
   final MeetingHit? hit;
 }
 
+/// O último resumo pedido que não saiu, e de qual reunião ele era.
+class EchoSummaryFailure {
+  const EchoSummaryFailure({
+    required this.meetingId,
+    required this.message,
+    this.serverOffline = false,
+  });
+
+  final int meetingId;
+  final String message;
+
+  /// Foi o servidor do LM Studio desligado — ver [EchoSummaryStatus].
+  final bool serverOffline;
+}
+
 class EchoLibraryState {
   const EchoLibraryState({
     this.meetings = const [],
@@ -71,6 +87,7 @@ class EchoLibraryState {
     this.summarizingId,
     this.progress,
     this.errorMessage,
+    this.summaryFailure,
     this.query = '',
     this.results = const [],
     this.activeEntry,
@@ -89,6 +106,13 @@ class EchoLibraryState {
   final (int, int)? progress;
 
   final String? errorMessage;
+
+  /// Por que o último "Resumir" não deu em resumo.
+  ///
+  /// À parte do [errorMessage] porque é da leitura de uma reunião, e não da
+  /// lista: aparecia no pé da lista de reuniões, longe do botão que o pediu, e
+  /// com a leitura aberta ao lado o "Resumir" parecia não ter feito nada.
+  final EchoSummaryFailure? summaryFailure;
 
   /// O que está escrito na busca. Vazio, a lista é a de sempre.
   final String query;
@@ -138,6 +162,7 @@ class EchoLibraryState {
     int? summarizingId,
     (int, int)? progress,
     String? errorMessage,
+    EchoSummaryFailure? summaryFailure,
     String? query,
     List<MeetingSearchResult>? results,
     int? activeEntry,
@@ -145,6 +170,7 @@ class EchoLibraryState {
     bool clearSelection = false,
     bool clearSummarizing = false,
     bool clearError = false,
+    bool clearSummaryFailure = false,
     bool clearActiveEntry = false,
     bool clearJump = false,
   }) {
@@ -157,6 +183,9 @@ class EchoLibraryState {
           : (summarizingId ?? this.summarizingId),
       progress: clearSummarizing ? null : (progress ?? this.progress),
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+      summaryFailure: clearSummaryFailure
+          ? null
+          : (summaryFailure ?? this.summaryFailure),
       query: query ?? this.query,
       results: results ?? this.results,
       activeEntry: clearActiveEntry ? null : (activeEntry ?? this.activeEntry),
@@ -236,6 +265,10 @@ class EchoLibraryViewModel extends Notifier<EchoLibraryState> {
       summaries: summaries,
       selectedId: state.selectedId ?? meetings.firstOrNull?.id,
       clearError: true,
+      // A falha do resumo **não** é esquecida aqui: o runner a conta uma vez
+      // só, e ela pode ter chegado pela pergunta periódica enquanto o Hub
+      // estava noutro módulo. Ela sai quando um resumo novo começa, ou quando
+      // a pessoa vai consertá-la (`openLocalModel`).
     );
     _refreshSearch();
 
@@ -483,11 +516,27 @@ class EchoLibraryViewModel extends Notifier<EchoLibraryState> {
     try {
       await _runner.start(id);
     } on EchoException catch (error) {
-      state = state.copyWith(errorMessage: error.message);
+      state = state.copyWith(
+        summaryFailure: EchoSummaryFailure(
+          meetingId: id,
+          message: error.message,
+        ),
+      );
       return;
     }
 
     await _syncSummary();
+  }
+
+  /// "Abrir Modelo local": leva ao "Ligar" do LM Studio, na tela do aplicativo.
+  ///
+  /// O aviso sai junto — quem foi ligar o servidor e voltou não precisa ler de
+  /// novo que ele estava desligado.
+  void openLocalModel() {
+    state = state.copyWith(clearSummaryFailure: true);
+    ref
+        .read(appScreenRequestProvider.notifier)
+        .show(AppScreenTarget.localModel);
   }
 
   /// Desiste do resumo em curso.
@@ -499,10 +548,16 @@ class EchoLibraryViewModel extends Notifier<EchoLibraryState> {
   Future<void> cancelSummary() async {
     if (state.summarizingId == null) return;
 
+    final id = state.summarizingId!;
     try {
       await _runner.cancel();
     } on EchoException catch (error) {
-      state = state.copyWith(errorMessage: error.message);
+      state = state.copyWith(
+        summaryFailure: EchoSummaryFailure(
+          meetingId: id,
+          message: error.message,
+        ),
+      );
       return;
     }
 
@@ -512,7 +567,8 @@ class EchoLibraryViewModel extends Notifier<EchoLibraryState> {
   /// Copia para a tela o que o runner está fazendo, e liga (ou desliga) a
   /// pergunta periódica conforme houver trabalho.
   Future<void> _syncSummary() async {
-    final wasRunning = state.summarizingId != null;
+    final runningId = state.summarizingId;
+    final wasRunning = runningId != null;
     final EchoSummaryStatus status;
 
     try {
@@ -524,15 +580,27 @@ class EchoLibraryViewModel extends Notifier<EchoLibraryState> {
       // pronto, e é a única resposta honesta quando não dá mais para perguntar.
       // O aviso só aparece se havia trabalho sendo acompanhado: perder o canal
       // com nada em curso não é assunto de quem só abriu a janela.
+      // Na leitura da reunião que estava sendo resumida, como as outras
+      // falhas do resumo.
       state = state.copyWith(
         meetings: _repository.loadAll(),
         clearSummarizing: true,
-        errorMessage: wasRunning ? error.message : null,
-        clearError: !wasRunning,
+        summaryFailure: wasRunning
+            ? EchoSummaryFailure(meetingId: runningId, message: error.message)
+            : null,
       );
       _refreshSearch();
       return;
     }
+
+    final failedId = status.failedMeetingId;
+    final failure = status.errorMessage == null || failedId == null
+        ? null
+        : EchoSummaryFailure(
+            meetingId: failedId,
+            message: status.errorMessage!,
+            serverOffline: status.serverOffline,
+          );
 
     state = state.copyWith(
       // O trabalho acabou desde a última pergunta: a lista é relida para que o
@@ -542,8 +610,11 @@ class EchoLibraryViewModel extends Notifier<EchoLibraryState> {
       summarizingId: status.meetingId,
       progress: status.isRunning ? (status.done, status.total) : null,
       clearSummarizing: !status.isRunning,
-      errorMessage: status.errorMessage,
-      clearError: status.errorMessage == null,
+      // A falha é contada uma vez pelo runner, e fica aqui até um resumo novo
+      // começar ou terminar bem — senão a pergunta seguinte a apagaria antes
+      // de a pessoa ler.
+      summaryFailure: failure,
+      clearSummaryFailure: failure == null && (status.isRunning || wasRunning),
     );
     if (wasRunning && !status.isRunning) _refreshSearch();
 

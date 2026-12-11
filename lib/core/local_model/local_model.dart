@@ -85,7 +85,11 @@ class LocalModelChoice {
 /// apagado do disco) e [contextWindowExceeded] (o texto não coube, e quem
 /// chama reparte).
 class LocalModelException implements Exception {
-  const LocalModelException(this.code, this.message);
+  const LocalModelException(
+    this.code,
+    this.message, {
+    this.isServerOffline = false,
+  });
 
   static const unsupported = 'unsupported_os';
   static const contextWindowExceeded = 'context_window_exceeded';
@@ -101,6 +105,12 @@ class LocalModelException implements Exception {
 
   final String code;
   final String message;
+
+  /// O servidor do LM Studio não respondeu. Continua sendo [unsupported] — é
+  /// fluxo, e o Track segue calado —, mas é o único desses que a pessoa
+  /// resolve com um clique, e a tela que mostra o erro precisa saber disso
+  /// para levar até o "Ligar".
+  final bool isServerOffline;
 
   bool get isContextWindowExceeded => code == contextWindowExceeded;
 
