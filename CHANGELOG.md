@@ -8,6 +8,10 @@ o `./scripts/release` usa as mesmas linhas como notas do GitHub Release.
 
 <!-- novidades: o bump_version escreve abaixo desta linha -->
 
+## 1.5.2 — 12/12/2026
+
+- Ajustes internos no repositório (#191)
+
 ## 1.5.1 — 11/12/2026
 
 - Ajustes internos no bump de versão (#189)
