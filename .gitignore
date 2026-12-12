@@ -63,4 +63,5 @@ app.*.map.json
 # link simbólico, que o git vê como arquivo: o padrão não leva barra no fim.
 /openspec/
 /.agents/skills/openspec-*
+/.agents/skills/.openspec-target
 /.claude/skills/openspec-*
