@@ -59,5 +59,8 @@ app.*.map.json
 # O rascunho do OpenSpec que as tasks abrem enquanto planejam e aplicam uma
 # correção: nasce no plano, guia a implementação e é apagado quando a PR sobe.
 # O que vale guardar vai para o AGENTS.md ou para docs/Ideis projeto/.
+# As skills dele moram em .agents/skills/ e chegam em .claude/skills/ por
+# link simbólico, que o git vê como arquivo: o padrão não leva barra no fim.
 /openspec/
-/.claude/skills/openspec-*/
+/.agents/skills/openspec-*
+/.claude/skills/openspec-*
