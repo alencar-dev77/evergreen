@@ -55,3 +55,9 @@ app.*.map.json
 # repositório. Sem isto, uma que sobrou suja o `git status` e o
 # `./scripts/release` se recusa a publicar.
 /.claude/worktrees/
+
+# O rascunho do OpenSpec que as tasks abrem enquanto planejam e aplicam uma
+# correção: nasce no plano, guia a implementação e é apagado quando a PR sobe.
+# O que vale guardar vai para o AGENTS.md ou para docs/Ideis projeto/.
+/openspec/
+/.claude/skills/openspec-*/
