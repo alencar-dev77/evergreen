@@ -15,8 +15,8 @@ import '../models/pin_image.dart';
 /// 600ms e comparando com o anterior. Conteúdo, porém, não é evento: copiar
 /// duas vezes a mesma coisa não mudava a string, então o item não subia para o
 /// topo da lista — a cópia simplesmente não existia para o Pin. É a razão de
-/// esta ser a única parte do módulo que não é Flutter puro; a decisão está em
-/// `docs/Ideis projeto/captura-de-clipboard-nativa.md`.
+/// esta ser a única parte do módulo que não é Flutter puro; a decisão está no
+/// bullet da captura, no `AGENTS.md`.
 class ClipboardWatcher {
   ClipboardWatcher({MethodChannel? channel})
     : _channel = channel ?? const MethodChannel(_channelName);
