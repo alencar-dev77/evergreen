@@ -48,14 +48,15 @@ traz a dele para lá. Os PDFs da licença e da política saem do
 
 **O escopo fechou na V1: o Evergreen são os sete módulos acima.** Daqui em
 diante entra correção, ajuste do que existe e o que o sistema exigir — não
-módulo novo. A última ideia que ainda podia entrar, **bloquear o teclado**
-([bloquear-teclado-para-limpar.md](docs/Ideis%20projeto/bloquear-teclado-para-limpar.md)),
-entrou como parte do Awake — não é um oitavo módulo. As propostas de módulo que existiam — Snap, captura
-de tela ([snap-captura-de-tela.md](docs/Ideis%20projeto/snap-captura-de-tela.md)),
-Frame, imagem local ([frame-imagem-local.md](docs/Ideis%20projeto/frame-imagem-local.md)),
-e esconder ícones da barra de menus
-([hide-icones-barra-menu.md](docs/Ideis%20projeto/hide-icones-barra-menu.md)) —
-estão **descartadas**: os documentos ficam pelo raciocínio, não como fila. O
+módulo novo. A última ideia que ainda podia entrar, **bloquear o teclado**,
+entrou como parte do Awake — não é um oitavo módulo. As propostas de módulo que
+existiam estão **descartadas** (23/10/2026, escopo fechado), e cada uma com um
+custo que não se paga: o **Snap** (captura, gravação e rolagem, com OCR e conta-gotas
+juntos) exigiria uma janela própria de seleção de área, fora da regra da janela 0;
+o **Frame** (tirar fundo, comprimir, converter imagem) seria um oitavo painel para
+o que o Vision faz numa chamada; e **esconder ícones da barra de menus** (estilo
+Ice/Bartender) não tem API pública — é uma janela por cima da barra, lendo a
+posição dos ícones alheios pela Acessibilidade, e quebra a cada macOS. O
 mesmo vale para o que o README chama de limites (o Pin sem arquivos e sem rich
 text, os fixados sem arrastar). A visão de origem (filosofia, referências, a
 lista de módulos sonhados) está em
@@ -172,8 +173,11 @@ lista de módulos sonhados) está em
   a tela acesa a noite inteira para uma compilação terminar gasta a tela para
   resolver um problema que não é dela. Com o Swift necessário para um dos modos,
   dois mecanismos vivos para "não deixar dormir" seria pior que escrever os dois
-  no mesmo lugar. Ver
-  [docs/Ideis projeto/awake-trava-nativa.md](docs/Ideis%20projeto/awake-trava-nativa.md).
+  no mesmo lugar. **Uma assertion por processo**: trocar de modo registra a nova
+  e só então solta a antiga (as duas cobrem o Mac no meio, nunca nenhuma), com o
+  nome `Evergreen: Awake` no `pmset -g assertions`. O modo é preferência do Hub,
+  não pergunta do painel, e a trava morre com o processo, mesmo em "Sempre" — uma
+  que sobrevivesse ao app seria um Mac que não dorme sem nada na tela dizendo por quê.
 - **`CGEventTap`** (nativo, canal `keyboard_lock`, `KeyboardLockChannel.swift`,
   só na janela 0) — o bloqueio de teclado do Awake. Devolve `nil` para tecla,
   modificadora e tecla de sistema enquanto vale, e **não lê o que foi
@@ -582,8 +586,11 @@ lista de módulos sonhados) está em
   dobra o texto uma vez por lista de reuniões, nunca a cada tecla. Abrir um
   resultado é um `EchoJump` — a face, a fala e o ponto do áudio — que a
   leitura e o player obedecem **uma vez por pedido**, e que `select` esquece.
-  `⌘F` leva até ela de qualquer aba do Echo. Ver
-  [docs/Ideis projeto/echo-busca.md](docs/Ideis%20projeto/echo-busca.md).
+  `⌘F` leva até ela de qualquer aba do Echo. Uma letra só não busca (casaria
+  com tudo); abrir um resultado deixa o áudio **parado** no trecho, nunca tocando
+  sozinho. Ficaram de fora, de propósito, a busca por sentido (embeddings ou o
+  modelo por pergunta) e os filtros por pessoa — "Pessoa 2" não é a mesma
+  pessoa de uma reunião para outra.
 - **A captura da área de transferência é nativa, e o evento é o
   `changeCount`, não o conteúdo.** O `PasteboardWatcherChannel`
   (`MainFlutterWindow.swift`) pergunta a cada 200 ms se o
@@ -595,8 +602,9 @@ lista de módulos sonhados) está em
   quando o Pin escreve texto, o `acknowledge` **confere o conteúdo** antes de
   engolir o evento, porque o `changeCount` pode ser de outro app que copiou no
   meio (a escrita de imagem marca o `changeCount` sozinha, no `writeImage`). A
-  interface Dart é o `ClipboardWatcher`. Detalhes:
-  [docs/Ideis projeto/captura-de-clipboard-nativa.md](docs/Ideis%20projeto/captura-de-clipboard-nativa.md).
+  interface Dart é o `ClipboardWatcher`. O limite que fica: **duas cópias dentro
+  do mesmo ciclo de 200 ms viram uma** — o conteúdo do meio já foi substituído,
+  e nenhuma API do macOS fecha essa janela.
 - **O Pin guarda imagem — e a imagem não mora no banco.** É um arquivo na
   pasta `Pin/Imagens` do aplicativo (`PinImageStore`), com o nome tirado do
   hash do conteúdo; a linha guarda só o que se sabe dela, em JSON na coluna
@@ -626,8 +634,10 @@ lista de módulos sonhados) está em
   conta só: o módulo 11 vive em `TaxId` (`lib/features/pin/models/tax_id.dart`),
   onde CPF e CNPJ compartilham o mesmo `_checkDigit` e discordam apenas nos
   pesos (`TaxIdKind.weightAt`) — o segundo documento não ganhou um segundo
-  arquivo, pelo mesmo motivo que a conta saiu do classificador. Ver
-  [docs/Ideis projeto/pin-gerador-de-cpf.md](docs/Ideis%20projeto/pin-gerador-de-cpf.md).
+  arquivo, pelo mesmo motivo que a conta saiu do classificador (um teste gera mil
+  números e passa cada um pelo classificador). O `⌘G` é uma tecla só, e o filtro
+  diz qual documento sortear. Como `-1` já é o gerador, os cabeçalhos de grupo da
+  lista usam `_noIndex = -2` — com `-1` a rolagem levaria a um cabeçalho.
 - Tipo de item do Pin (texto, link, e-mail, telefone, CPF, CNPJ, comando) é decidido
   na captura e gravado na linha. Mexeu no `ClipboardItemClassifier`, suba o
   `version` dele: é o que faz `reclassifyOutdated` reprocessar o histórico já
@@ -658,15 +668,20 @@ lista de módulos sonhados) está em
   clique), e por isso escrever **termina mostrando o arquivo no Finder**: a
   pasta é funda demais para alguém achá-la sozinho. O serviço é interface, como
   o `NestFileService`, pelo motivo de sempre — no relógio falso do teste de
-  widget a resposta de uma escrita em disco nunca chega. Ver
-  [docs/Ideis projeto/echo-copiar-e-exportar.md](docs/Ideis%20projeto/echo-copiar-e-exportar.md).
+  widget a resposta de uma escrita em disco nunca chega. O formato é `.md`, que
+  se lê igual com ou sem programa que o entenda, e nome ocupado ganha sufixo em
+  vez de ser sobrescrito. O `NSSavePanel` foi descartado: código nativo novo para
+  o que abrir o Finder já resolve.
 - **Desinstalar é um canal nativo só** (`UninstallChannel`): item de início,
   permissões (`tccutil`, antes de o app sair do lugar), as pastas com o
   identificador em `~/Library`, as preferências e o app para o Lixo, terminando
   em `exit(0)` sem voltar ao Dart. Lugar novo no disco que não seja uma pasta
   com o identificador em `~/Library` precisa entrar na lista dele (o modelo do
-  FluidAudio já entrou), senão sobra no disco de quem desinstalou. Ver
-  [docs/Ideis projeto/desinstalar.md](docs/Ideis%20projeto/desinstalar.md).
+  FluidAudio já entrou), senão sobra no disco de quem desinstalou. Cada passo é
+  tentativa (um que falhe não impede os outros), o app vai para o Lixo e não é
+  apagado, e **as pastas saem por último**, logo antes do `exit`: as tarefas do
+  Swift não param, e o Echo exportando um áudio recriaria a pasta dele. A linha
+  em Ajustes → Notificações fica: não há API para o app apagá-la.
 - **Erro vai para o registro local, e o registro não leva nada de quem usa.**
   `AppLog` (`lib/core/diagnostics/app_log.dart`) escreve em `Diagnóstico/`, na
   pasta do aplicativo (três arquivos de 1 MB, só a janela 0 roda a rotação —
@@ -881,7 +896,19 @@ lista de módulos sonhados) está em
   que roda fora do binding. A mesma armadilha alcança o golden de conferência, e
   lá a saída é `tester.runAsync`.
 - Preferir sempre a solução em Flutter puro a código nativo (Swift/AppKit);
-  quando uma alternativa nativa for descartada, documentar em `docs/`.
+  quando a alternativa nativa vencer, ou uma for descartada, o porquê vai numa
+  linha no bullet do assunto, aqui.
+- **Decisões moram neste arquivo, e quem decide é quem mantém.** Não há pasta
+  de ADR: decisão importante — dependência ou stack, o que a
+  [PRIVACY.md](PRIVACY.md) promete, canal nativo, fronteira de dados, estrutura
+  que o resto copia — vive no bullet do assunto, com a regra que vale hoje e uma
+  linha do porquê; o detalhe de implementação fica no código e na PR. Decisão
+  nova desse tamanho entra como **proposta** no plano e na descrição da PR, e só
+  chega aqui com o OK explícito de quem mantém: agente e skill sugerem, não
+  escrevem sozinhos. Plano já implementado é apagado, com o essencial trazido
+  para cá. `docs/Ideis projeto/` guarda só o que não cabe num bullet: o porquê
+  longo dos recursos maiores (Echo, Nest, notch, Track…), os passo a passo do
+  instalador e do Sparkle e as ideias ainda não feitas.
 
 # Language / Idioma
 
