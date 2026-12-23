@@ -397,7 +397,7 @@ macos/Runner/         o lado nativo: um canal Swift por assunto que o Flutter n�
   NotchIsland.swift         a ilha do notch, uma NSPanel sem Flutter
   NotificationChannel.swift notificações do sistema
 packages/             hotkey_manager_macos vendorizado, com Package.swift (é o que tira o CocoaPods)
-assets/               ícone da barra de menus (gerado a partir da marca) e imagens do onboarding
+assets/               ícone da barra de menus (gerado a partir da marca) e imagens do onboarding e das novidades
 test/                 espelha lib/; goldens/ guarda as imagens de conferência, tools/ os geradores
 docs/Ideis projeto/   o porquê longo dos recursos maiores, passo a passo do instalador e do Sparkle, ideias não feitas
 docs/                 especificação do redesign "Estufa" e documentos históricos

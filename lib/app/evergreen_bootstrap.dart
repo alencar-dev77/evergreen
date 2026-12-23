@@ -1123,8 +1123,9 @@ class EvergreenBootstrap {
   /// Hub mesmo assim. Ela mora no Hub, e o Evergreen não tem janela nem ícone
   /// no Dock: quem acabou de instalar pelo `.dmg` abria o app e não via nada,
   /// e a conclusão natural era que ele não tinha aberto. A régua é a da
-  /// própria apresentação (uma vez por build), então quem atualiza também a
-  /// encontra, e quem já a viu segue abrindo minimizado.
+  /// própria apresentação (uma vez por instalação): quem já a viu segue abrindo
+  /// minimizado, também depois de atualizar — as novidades da versão esperam a
+  /// próxima abertura do Hub, em vez de abri-lo.
   Future<void> _openHubIfRequested() async {
     // Acabou de se atualizar pelo "Atualizar e reiniciar": o Hub abre, e com
     // ele a abertura animada da build nova. Quem escreve a chave é o
@@ -1138,9 +1139,7 @@ class EvergreenBootstrap {
 
     final onboardingPending =
         FeatureFlags.onboarding &&
-        _container
-            .read(onboardingRepositoryProvider)
-            .shouldShow(_container.read(buildStampProvider));
+        _container.read(onboardingRepositoryProvider).shouldShow;
 
     if (_container.read(appSettingsViewModelProvider).startMinimized &&
         !onboardingPending) {

@@ -65,6 +65,7 @@ Isso é uma inversão consciente do padrão típico de design de produto (que co
 | `space` | Hub, leitura do Echo | toca e pausa o áudio da reunião — só com a leitura aberta e a reunião com áudio; num campo de texto, espaço continua sendo espaço |
 | `←` `→` | Hub, leitura do Echo | volta e avança 10 s no áudio da reunião |
 | `⌘R` | Hub, leitura do Echo | o nome da reunião vira campo, com o texto todo selecionado — o mesmo `⌘R` do apelido do Pin; clicar no nome faz o mesmo |
+| `Enter` `Esc` | Hub, novidades | fecham as novidades, e não a janela; as duas contam como visto |
 | `Enter` | nome da reunião em edição | guarda o nome; vazio, a reunião volta ao nome de data e hora com que nasceu |
 | `Esc` | nome da reunião em edição | desfaz o que foi digitado, sem fechar a região de leitura |
 | `⌘F` | Hub, Echo | leva o teclado à busca de todas as reuniões — da aba de ajustes também, trocando para a das reuniões |
@@ -113,7 +114,7 @@ Quatro convenções que valem para qualquer painel novo:
 - **As preferências também saem de cena quando se vai para outro aplicativo.**
   O Hub se esconde, como no Esc, e o atalho o devolve na mesma tela. Ele fica
   quando ainda serve para algo: leitura aberta (a reunião que se consulta
-  enquanto se escreve), diálogo, apresentação, versão nova ou permissão do
+  enquanto se escreve), diálogo, apresentação, novidades, versão nova ou permissão do
   macOS em andamento. Abrir um painel por cima dele não conta como sair.
 - **Todo painel se arrasta.** Ele nasce no centro, e o centro às vezes é onde
   está o que se quer ver — a reunião atrás do Echo, o texto de onde se copia
@@ -263,5 +264,6 @@ Nada é apagado por desligar. Religar devolve o histórico como ele ficou — é
 
 ## Onboarding e primeira execução
 
+- A apresentação de boas-vindas e as novidades são as duas exceções decididas, e as regras delas estão em `anti-patterns.md` (Estrutura e layout). O que segue vale para o resto.
 - Onboarding, quando necessário, é mínimo — idealmente resolvido dentro do próprio fluxo real de uso (ex: um empty state com uma única sugestão de ação) em vez de um carrossel de telas explicativas antes de deixar a pessoa usar o app.
 - Se um passo de configuração inicial for genuinamente necessário (ex: conceder uma permissão do macOS), ele deve ser pontual, específico e sair do caminho assim que resolvido — nunca uma sequência longa de telas "de boas-vindas" com ilustrações.

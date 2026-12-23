@@ -7,8 +7,11 @@ import 'package:evergreen/core/system/update_service.dart';
 import 'package:evergreen/core/window/hub_destination.dart';
 import 'package:evergreen/core/design/app_theme.dart';
 import 'package:evergreen/features/home/models/evergreen_module.dart';
+import 'package:evergreen/features/home/presentation/viewmodels/onboarding_view_model.dart';
+import 'package:evergreen/features/home/presentation/viewmodels/updates_view_model.dart';
 import 'package:evergreen/features/home/presentation/views/app_settings_view.dart';
 import 'package:evergreen/features/home/presentation/views/hub_view.dart';
+import 'package:evergreen/features/home/presentation/widgets/hub_onboarding.dart';
 import 'package:evergreen/features/home/presentation/widgets/backup_list.dart';
 import 'package:evergreen/features/home/presentation/widgets/hub_update.dart';
 import 'package:evergreen/features/pin/presentation/views/pin_settings_view.dart';
@@ -23,6 +26,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'already_introduced.dart';
 import '../focus/fake_do_not_disturb_service.dart';
 import '../focus/fake_focus_session_repository.dart';
 import 'backup_fixture.dart';
@@ -45,9 +49,9 @@ void main() {
     // Duas chaves, dois caminhos de primeira vez que este teste não quer: a
     // apresentação de boas-vindas (que espera seis cliques em "Próximo") e a
     // pergunta do nome (que leva o Hub para a tela do aplicativo). Aqui o app
-    // já foi apresentado nesta build e já sabe com quem fala.
+    // já foi apresentado e já sabe com quem fala.
     SharedPreferences.setMockInitialValues({
-      'app.onboarding_seen_build': AppInfo.readBuildStamp(),
+      ...alreadyIntroduced(),
       'app.user_name': 'Lucas',
     });
     preferences = await SharedPreferences.getInstance();
@@ -123,6 +127,49 @@ void main() {
     // O atalho que abre esta janela finalmente tem onde ser ensinado.
     expect(find.text('Abrir preferências'), findsOneWidget);
     expect(find.textContaining('Evergreen v'), findsOneWidget);
+  });
+
+  testWidgets('"Ver apresentação" a abre, e o Esc devolve a tela', (
+    tester,
+  ) async {
+    await pumpHub(tester);
+    await tester.tap(find.text('Aplicativo'));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Ver apresentação'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ver apresentação'));
+    await tester.pumpAndSettle();
+    expect(find.byType(HubOnboarding), findsOneWidget);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.byType(HubOnboarding), findsNothing);
+    expect(find.byType(AppSettingsView), findsOneWidget);
+  }, skip: !FeatureFlags.onboarding);
+
+  testWidgets('a versão nova passa à frente da apresentação aberta', (
+    tester,
+  ) async {
+    updates.current = const UpdateState(
+      available: true,
+      phase: UpdatePhase.available,
+      version: '9.9.9',
+    );
+    await pumpHub(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(HubView)),
+    );
+    container.read(onboardingViewModelProvider.notifier).open();
+    container.read(updatePresentationProvider.notifier).open();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(HubUpdate), findsOneWidget);
+    expect(find.byType(HubOnboarding), findsNothing);
+
+    await tester.tap(find.text('Agora não'));
+    await tester.pumpAndSettle();
+    expect(find.byType(HubOnboarding), findsOneWidget);
   });
 
   testWidgets('voltar para um módulo troca o painel', (tester) async {

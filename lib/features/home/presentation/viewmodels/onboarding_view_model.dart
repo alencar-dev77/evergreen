@@ -43,9 +43,12 @@ class OnboardingViewModel extends Notifier<OnboardingState> {
     // desligada, ela não consome a apresentação de ninguém.
     return OnboardingState(
       index: 0,
-      visible: FeatureFlags.onboarding && _repository.shouldShow(_stamp),
+      visible: FeatureFlags.onboarding && _repository.shouldShow,
     );
   }
+
+  /// Mostra de novo, do primeiro passo — o "Ver" da tela do aplicativo.
+  void open() => state = const OnboardingState(index: 0, visible: true);
 
   /// Avança; no último passo, encerra.
   Future<void> next() async {

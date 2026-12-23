@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'hub_detail_view_model.dart';
 import 'hub_intro_view_model.dart';
 import 'onboarding_view_model.dart';
+import 'release_highlights_view_model.dart';
 import 'updates_view_model.dart';
 
 /// Se o Hub sai de cena quando o Evergreen sai da frente (#194).
@@ -55,8 +56,8 @@ class HubPresenceViewModel extends Notifier<bool> {
   /// Nada no Hub pede que ele continue na tela.
   ///
   /// Ficam: a leitura aberta (consultar a reunião enquanto se escreve noutro
-  /// aplicativo é o uso dela), a abertura e a apresentação, que ainda não
-  /// terminaram, a versão nova, que pode estar baixando, e a permissão em
+  /// aplicativo é o uso dela), a abertura, a apresentação e as novidades, que
+  /// ainda não terminaram, a versão nova, que pode estar baixando, e a permissão em
   /// andamento. Diálogo por cima é a tela que sabe: ele é uma rota.
   bool get canLeave =>
       !state &&
@@ -64,5 +65,6 @@ class HubPresenceViewModel extends Notifier<bool> {
       ref.read(appDetailProvider) == null &&
       !ref.read(hubIntroViewModelProvider) &&
       !ref.read(onboardingViewModelProvider).visible &&
+      ref.read(releaseHighlightsViewModelProvider).isEmpty &&
       !ref.read(updatePresentationProvider);
 }

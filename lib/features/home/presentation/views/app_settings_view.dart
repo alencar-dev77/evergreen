@@ -9,6 +9,7 @@ import '../../../../core/storage/backup_service.dart';
 import '../../../../core/storage/disk_usage_service.dart';
 import '../../../../core/system/global_shortcut_slot.dart';
 import '../../../../core/system/update_service.dart';
+import '../../../../shared/feature_flags.dart';
 import '../../../../shared/utils/byte_size.dart';
 import '../../../../shared/utils/relative_time.dart';
 import '../../../../shared/widgets/eg_button.dart';
@@ -28,6 +29,7 @@ import '../widgets/local_model_section.dart';
 import '../viewmodels/backup_view_model.dart';
 import '../viewmodels/diagnostics_view_model.dart';
 import '../viewmodels/hub_detail_view_model.dart';
+import '../viewmodels/onboarding_view_model.dart';
 import '../viewmodels/updates_view_model.dart';
 import '../viewmodels/disk_usage_view_model.dart';
 import '../widgets/backup_list.dart';
@@ -539,7 +541,8 @@ class _UpdatesSection extends ConsumerWidget {
   }
 }
 
-/// O que o Evergreen é, como software: a licença dele e a de quem ele usa.
+/// O que o Evergreen é: a apresentação dele, para rever, e as licenças — a
+/// dele e a de quem ele usa.
 ///
 /// Logo acima do desinstalar, que é a ação destrutiva e fecha a tela. As
 /// licenças abrem na região de leitura, como uma reunião do Echo.
@@ -553,6 +556,16 @@ class _AboutSection extends ConsumerWidget {
     return EgSettingsCard(
       title: 'Sobre',
       children: [
+        if (FeatureFlags.onboarding)
+          EgSettingsRow(
+            label: 'Apresentação',
+            description:
+                'O que cada painel faz e o atalho que o abre, um por vez.',
+            trailing: EgButton.secondary(
+              label: 'Ver apresentação',
+              onPressed: ref.read(onboardingViewModelProvider.notifier).open,
+            ),
+          ),
         EgSettingsRow(
           label: 'Licenças',
           description:

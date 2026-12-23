@@ -10,10 +10,9 @@ import 'package:evergreen/shared/feature_flags.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// A apresentação de boas-vindas roda **uma vez por build instalada**, como a
-/// abertura animada do Hub: instalar ou atualizar a traz de volta. Pular conta
-/// como visto: quem fechou respondeu, e reabrir antes da próxima build seria
-/// não escutar.
+/// A apresentação de boas-vindas roda **uma vez por instalação**: atualizar não
+/// a traz de volta, e pular conta como visto. Quem quiser rever pede na tela do
+/// aplicativo.
 void main() {
   late SharedPreferences preferences;
 
@@ -29,23 +28,18 @@ void main() {
   });
 
   group('OnboardingRepository', () {
-    test('mostra uma vez por build', () async {
-      final repository = OnboardingRepository(preferences);
-
-      expect(repository.shouldShow('build-1'), isTrue);
-
-      await repository.markSeen('build-1');
-      expect(repository.shouldShow('build-1'), isFalse);
-
-      // Build nova — atualização, reinstalação, `run_build_copy` —, nova
-      // apresentação: a versão nova pode ter painel novo.
-      expect(OnboardingRepository(preferences).shouldShow('build-2'), isTrue);
+    test('mostra a quem nunca a viu', () {
+      expect(OnboardingRepository(preferences).shouldShow, isTrue);
     });
 
-    test('sem carimbo, não mostra', () {
-      // Vazio é "não consegui ler o executável". Mostrar seria mostrar em toda
-      // abertura, para sempre.
-      expect(OnboardingRepository(preferences).shouldShow(''), isFalse);
+    test('vista numa build, não volta nas seguintes', () async {
+      // A chave de uma versão antiga, em que a régua era a build.
+      SharedPreferences.setMockInitialValues({
+        'app.onboarding_seen_build': 'build-de-outra-versao',
+      });
+      preferences = await SharedPreferences.getInstance();
+
+      expect(OnboardingRepository(preferences).shouldShow, isFalse);
     });
   });
 
@@ -90,6 +84,18 @@ void main() {
       expect(c.read(onboardingViewModelProvider).visible, isFalse);
       expect(preferences.getString('app.onboarding_seen_build'), 'build-1');
       expect(container().read(onboardingViewModelProvider).visible, isFalse);
+    });
+
+    test('pedida de novo, recomeça do primeiro passo', () async {
+      final c = container();
+      final model = c.read(onboardingViewModelProvider.notifier);
+      await model.next();
+      await model.finish();
+
+      model.open();
+
+      expect(c.read(onboardingViewModelProvider).visible, isTrue);
+      expect(c.read(onboardingViewModelProvider).index, 0);
     });
 
     test('voltar no primeiro passo não fecha a apresentação', () {
