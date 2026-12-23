@@ -9,13 +9,22 @@ import 'package:flutter/services.dart';
 abstract final class HubWindowChannel {
   static const _channel = MethodChannel('hub_window');
 
-  /// Escuta o Evergreen sair da frente. Só o engine do Hub é avisado.
+  /// Escuta o que o lado nativo tem a dizer. Só o engine do Hub é avisado.
   ///
   /// [onLeft] só chega com o Hub na tela, e depois de a troca de foco ter
-  /// assentado — ver `leaveObserver`, no lado nativo.
-  static void listen({required VoidCallback onLeft}) {
+  /// assentado — ver `leaveObserver`, no lado nativo. [onCloseRequested] é o
+  /// `⌘Q` com o Hub selecionado — ver `requestClose`.
+  static void listen({
+    required VoidCallback onLeft,
+    required VoidCallback onCloseRequested,
+  }) {
     _channel.setMethodCallHandler((call) async {
-      if (call.method == 'onAppLeft') onLeft();
+      switch (call.method) {
+        case 'onAppLeft':
+          onLeft();
+        case 'onCloseRequested':
+          onCloseRequested();
+      }
     });
   }
 

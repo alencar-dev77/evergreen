@@ -115,7 +115,10 @@ class _HubViewState extends ConsumerState<HubView> {
     );
     unawaited(_goToRequested());
 
-    HubWindowChannel.listen(onLeft: _leaveWithApp);
+    HubWindowChannel.listen(
+      onLeft: _leaveWithApp,
+      onCloseRequested: _closeRequested,
+    );
   }
 
   @override
@@ -125,16 +128,39 @@ class _HubViewState extends ConsumerState<HubView> {
   }
 
   /// O Evergreen saiu da frente: o Hub sai junto, se nada o segura.
+  void _leaveWithApp() {
+    if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
+    if (!ref.read(hubPresenceProvider.notifier).canLeave) return;
+
+    _putAway();
+  }
+
+  /// O `⌘Q` com o Hub na frente: esconde a janela, e só ela (#196).
+  ///
+  /// Sem perguntar ao [HubPresenceViewModel.canLeave]: ele protege a janela de
+  /// uma saída de passagem, e aqui a pessoa pediu. O que estava aberto — a
+  /// leitura, a apresentação, um diálogo — continua lá quando ela voltar.
+  ///
+  /// Menos o áudio da reunião, que para: com a leitura aberta e a janela
+  /// escondida, não haveria na tela onde pausá-lo.
+  void _closeRequested() {
+    if (!mounted) return;
+
+    if (ref.exists(echoPlaybackViewModelProvider)) {
+      unawaited(ref.read(echoPlaybackViewModelProvider.notifier).pause());
+    }
+    ref.read(hubPresenceProvider.notifier).systemAnswered();
+    _putAway();
+  }
+
+  /// Esconde a janela com o que estava em edição guardado.
   ///
   /// Larga o foco antes, como no Esc: é o que guarda o campo em edição e o que
   /// cancela uma gravação de atalho — que, esquecida numa janela escondida,
   /// deixaria todos os atalhos globais suspensos. Só se o foco está num nó, e
   /// não num escopo: largar o escopo do Hub o jogaria para o da rota, acima do
   /// mapa de atalhos, e a janela voltaria sem Esc.
-  void _leaveWithApp() {
-    if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
-    if (!ref.read(hubPresenceProvider.notifier).canLeave) return;
-
+  void _putAway() {
     final focus = FocusManager.instance.primaryFocus;
     if (focus is! FocusScopeNode) focus?.unfocus();
     unawaited(HubWindow.hideSelf());

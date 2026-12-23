@@ -609,6 +609,19 @@ enum HubWindowChannel {
       }
     }
 
+  /// O `⌘Q` com o Hub selecionado: pede a ele que se esconda (#196).
+  ///
+  /// Só com o Hub selecionado. A tecla chega aqui também com um painel da
+  /// janela 0 na mão, e ali ela não faz nada: quem fecha um painel é o Esc.
+  ///
+  /// Quem esconde é o Dart, que larga o foco antes — é o que guarda o campo em
+  /// edição.
+  static func requestClose() {
+    guard window?.isKeyWindow == true else { return }
+
+    hubChannel?.invokeMethod("onCloseRequested", arguments: nil)
+  }
+
   /// Quanto a janela já cresceu para caber a região de leitura.
   ///
   /// Guardado aqui, e não deduzido da largura atual, porque a pessoa pode
