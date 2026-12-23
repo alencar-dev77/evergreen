@@ -8,6 +8,10 @@ o `./scripts/release` usa as mesmas linhas como notas do GitHub Release.
 
 <!-- novidades: o bump_version escreve abaixo desta linha -->
 
+## 1.9.0 — 23/12/2026
+
+- Novidades depois de atualizar, e a apresentação de boas-vindas só na primeira vez (#201)
+
 ## 1.8.0 — 23/12/2026
 
 - O Focus liga o Não Perturbe do Mac enquanto você foca (#199)
