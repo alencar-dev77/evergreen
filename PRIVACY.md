@@ -1,6 +1,6 @@
 # Política de privacidade
 
-Última atualização: 18 de novembro de 2026.
+Última atualização: 22 de dezembro de 2026.
 
 O Evergreen é um aplicativo para macOS que roda inteiro no seu Mac. Ele não tem
 conta, servidor, sincronização, anúncio nem telemetria. **Quem o desenvolve não
@@ -30,6 +30,7 @@ E, só enquanto uma atualização baixa, o instalador dela fica em
 | **Pin** | O que você copia (texto e imagem), com a data e o tipo | Os 200 itens mais recentes (ajustável); os fixados ficam até você tirar |
 | **Pin** | Com "Guardar prints" ligado, uma cópia de cada print salvo em arquivo, com o nome e o caminho dele | Como os outros itens do Pin; apagar o print original não apaga a cópia |
 | **Focus** | As sessões de foco: início, duração e o que você escreveu sobre elas | As últimas 4 semanas |
+| **Focus** | Se foi ele que ligou o Não Perturbe do Mac, para desligar só o que ligou | Até o Não Perturbe ser desligado |
 | **Leaf** | As anotações da parede, no máximo nove | Até você apagar |
 | **Awake** | Quando a trava foi ligada e por quanto tempo | As últimas 4 semanas |
 | **Echo** | A transcrição, o resumo e o título de cada reunião | As 100 mais recentes (ajustável); as marcadas com estrela ficam |
@@ -90,7 +91,7 @@ instalação nem telemetria própria.
 
 | Permissão | Para quê |
 |---|---|
-| **Acessibilidade** | O colar automático do Pin, que vem desligado. Sem ela, o item só é copiado. E o bloqueio de teclado do Awake: enquanto ele vale, o Evergreen descarta toda tecla antes de ela chegar a qualquer app — sem ler nem guardar o que foi digitado |
+| **Acessibilidade** | O colar automático do Pin, que vem desligado. Sem ela, o item só é copiado. E o bloqueio de teclado do Awake: enquanto ele vale, o Evergreen descarta toda tecla antes de ela chegar a qualquer app — sem ler nem guardar o que foi digitado. E o Não Perturbe do Focus: ele abre a Central de Controle por um instante e aciona o controle do Não Perturbe, no começo e no fim do foco. Dela, só vê se há um Foco ligado, e não guarda qual. Desligue o **Não Perturbe** no painel do Focus para ele nunca fazer isso |
 | **Mesa** (ou a pasta onde os prints são salvos) | O "Guardar prints" do Pin, que vem desligado. O Pin olha a pasta, mas só copia os arquivos que o macOS marca como print, tirados depois de ligar |
 | **Microfone** | O Echo grava a sua voz na reunião |
 | **Gravação de Tela** | O Echo grava o som do computador (o outro lado da reunião). Ele não grava imagem da tela |
@@ -98,6 +99,10 @@ instalação nem telemetria própria.
 
 Cada uma pode ser revogada a qualquer momento em Ajustes do Sistema →
 Privacidade e Segurança.
+
+O Não Perturbe é do macOS, e vale para o Mac inteiro. Se nos Ajustes do Sistema
+você compartilha o Foco entre aparelhos, o macOS o liga também neles; o
+Evergreen não envia nada para isso acontecer.
 
 ## Gravar reuniões
 

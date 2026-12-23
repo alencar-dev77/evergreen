@@ -18,6 +18,8 @@ class FocusSettingsRepository {
   static const _askSummaryKey = 'focus.ask_summary';
   static const _playSoundKey = 'focus.play_sound';
   static const _alertOnScreenKey = 'focus.alert_on_screen';
+  static const _unsilenceOnPauseKey = 'focus.unsilence_on_pause';
+  static const _doNotDisturbKey = 'focus.do_not_disturb';
 
   FocusSettings load() {
     const defaults = FocusSettings();
@@ -31,6 +33,8 @@ class FocusSettingsRepository {
       playSound: _prefs.getBool(_playSoundKey) ?? defaults.playSound,
       alertOnScreen:
           _prefs.getBool(_alertOnScreenKey) ?? defaults.alertOnScreen,
+      unsilenceOnPause:
+          _prefs.getBool(_unsilenceOnPauseKey) ?? defaults.unsilenceOnPause,
     );
   }
 
@@ -50,6 +54,17 @@ class FocusSettingsRepository {
       _prefs.setBool(_askSummaryKey, settings.askSummary),
       _prefs.setBool(_playSoundKey, settings.playSound),
       _prefs.setBool(_alertOnScreenKey, settings.alertOnScreen),
+      _prefs.setBool(_unsilenceOnPauseKey, settings.unsilenceOnPause),
     ]);
   }
+
+  /// O interruptor do Não Perturbe, ligado de fábrica.
+  ///
+  /// Fora do [FocusSettings] porque é o único escrito no **painel**: o [save]
+  /// regrava tudo a partir do que o Hub tem na memória, e um Hub aberto
+  /// desfaria a escolha na próxima mexida em qualquer controle.
+  bool loadDoNotDisturb() => _prefs.getBool(_doNotDisturbKey) ?? true;
+
+  Future<void> saveDoNotDisturb(bool value) =>
+      _prefs.setBool(_doNotDisturbKey, value);
 }

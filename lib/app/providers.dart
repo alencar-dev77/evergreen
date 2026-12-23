@@ -36,6 +36,7 @@ import '../features/focus/data/focus_session_repository.dart';
 import '../features/focus/data/focus_settings_repository.dart';
 import '../core/app_info.dart';
 import '../core/diagnostics/log_store.dart';
+import '../core/system/do_not_disturb_service.dart';
 import '../core/system/previous_app_focus_channel.dart';
 import '../features/home/data/diagnostics_service.dart';
 import '../features/home/data/license_catalog.dart';
@@ -486,6 +487,11 @@ final sleepAssertionServiceProvider = Provider<SleepAssertionService>(
 /// do bloqueio sem engolir o teclado de quem roda a suíte.
 final keyboardLockServiceProvider = Provider<KeyboardLockService>(
   (ref) => NativeKeyboardLockService(),
+);
+
+/// O Não Perturbe do macOS, que o Focus liga durante o foco.
+final doNotDisturbServiceProvider = Provider<DoNotDisturbService>(
+  (ref) => NativeDoNotDisturbService(),
 );
 
 final awakeSessionRepositoryProvider = Provider<AwakeSessionRepository>(

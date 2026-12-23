@@ -2,10 +2,12 @@ import 'package:evergreen/app/providers.dart';
 import 'package:evergreen/core/design/app_theme.dart';
 import 'package:evergreen/core/window/overlay_window.dart';
 import 'package:evergreen/features/focus/models/focus_session.dart';
+import 'package:evergreen/features/focus/presentation/viewmodels/focus_do_not_disturb_view_model.dart';
 import 'package:evergreen/features/focus/presentation/viewmodels/focus_timer_view_model.dart';
 import 'package:evergreen/features/focus/presentation/views/focus_overlay_view.dart';
 import 'package:evergreen/shared/widgets/eg_button.dart';
 import 'package:evergreen/shared/widgets/eg_text_field.dart';
+import 'package:evergreen/shared/widgets/eg_toggle.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -397,5 +399,88 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(container.read(focusTimerViewModelProvider).isIdle, isTrue);
+  });
+
+  group('Não Perturbe', () {
+    /// O lado nativo da permissão de Acessibilidade.
+    List<String> answerPermission({required bool granted}) {
+      final calls = <String>[];
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      const channel = MethodChannel('previous_app_focus');
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call.method);
+        return granted;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      return calls;
+    }
+
+    testWidgets('vem ligado, e com a permissão não pede nada', (tester) async {
+      answerPermission(granted: true);
+      await pumpOverlay(tester);
+
+      expect(tester.widget<EgToggle>(find.byType(EgToggle)).value, isTrue);
+      expect(find.text('Permitir'), findsNothing);
+    });
+
+    testWidgets('sem a permissão, convida, e desligar dispensa', (
+      tester,
+    ) async {
+      final calls = answerPermission(granted: false);
+      final container = await pumpOverlay(tester);
+
+      await tester.tap(find.text('Permitir'));
+      await tester.pumpAndSettle();
+      expect(calls, contains('requestAccessibilityPermission'));
+
+      await tester.tap(find.byType(EgToggle));
+      await tester.pumpAndSettle();
+      expect(find.text('Permitir'), findsNothing);
+      expect(
+        container
+            .read(sharedPreferencesProvider)
+            .getBool('focus.do_not_disturb'),
+        isFalse,
+      );
+    });
+
+    testWidgets('o que ficou ligado é dito, mesmo desligado aqui', (
+      tester,
+    ) async {
+      answerPermission(granted: true);
+      final container = await pumpOverlay(tester);
+      final viewModel = container.read(focusDoNotDisturbProvider.notifier);
+
+      viewModel.state = viewModel.state.copyWith(
+        isEnabled: false,
+        issue: DoNotDisturbIssue.didNotTurnOff,
+      );
+      await tester.pump();
+
+      expect(find.textContaining('Desligue na Central'), findsOneWidget);
+    });
+
+    testWidgets('o Enter continua iniciando o foco', (tester) async {
+      answerPermission(granted: false);
+      final container = await pumpOverlay(tester);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+
+      expect(container.read(focusTimerViewModelProvider).isRunning, isTrue);
+      stop(container);
+    });
+
+    testWidgets('o leitor de tela lê o nome junto do estado', (tester) async {
+      answerPermission(granted: true);
+      final handle = tester.ensureSemantics();
+      await pumpOverlay(tester);
+
+      final node = tester.getSemantics(find.byType(EgToggle));
+      expect(node, isSemantics(isToggled: true));
+      expect(node.label, contains('Não Perturbe'));
+      handle.dispose();
+    });
   });
 }

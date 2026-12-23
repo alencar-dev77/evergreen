@@ -36,7 +36,7 @@ caminho de volta**: abrir o painel pelo atalho.
 | Módulo | Opera no painel (⌘⇧…) | Hub: configura | Hub: lê / histórico | O que o Hub **não** tem |
 |---|---|---|---|---|
 | **Pin** | buscar, colar, fixar, apagar item, gerar CPF/CNPJ | captura, tipos, colagem, limites | contagem, uso por tipo | a lista do histórico completa, o preview de item |
-| **Focus** | iniciar, pausar, encerrar, anotar sessão | durações, comportamento, atalho | histórico da semana, leitura da sessão | botões de pausar/encerrar; o cronômetro grande |
+| **Focus** | iniciar, pausar, encerrar, anotar sessão, ligar ou não o Não Perturbe na próxima | durações, comportamento, atalho | histórico da semana, leitura da sessão | botões de pausar/encerrar; o cronômetro grande |
 | **Leaf** | ler, copiar, editar, criar cartão | 3 ajustes | "5 de 9 espaços em uso" (uma linha) | a parede 3×3 |
 | **Awake** | ligar, escolher prazo, estender, desligar | o que fica acordado, gatilhos, atalho | último uso (uma linha) | o relógio/anel e os botões de prazo |
 | **Echo** | gravar, pausar, marcar momento, parar | idioma, vozes, resumo, permissões | lista de reuniões + região de leitura | os controles de gravação |

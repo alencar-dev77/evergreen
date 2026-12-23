@@ -13,6 +13,8 @@ import '../../../../shared/widgets/eg_hint_bar.dart';
 import '../../../../shared/widgets/eg_overlay_shell.dart';
 import '../../../../shared/widgets/eg_panel.dart';
 import '../../../../shared/widgets/eg_text_field.dart';
+import '../../../pin/presentation/viewmodels/accessibility_permission_view_model.dart';
+import '../widgets/focus_do_not_disturb_row.dart';
 import '../viewmodels/focus_timer_state.dart';
 import '../viewmodels/focus_timer_view_model.dart';
 import '../../../../shared/widgets/eg_section_label.dart';
@@ -125,6 +127,8 @@ class _FocusOverlayViewState extends ConsumerState<FocusOverlayView> {
     final state = ref.read(focusTimerViewModelProvider);
     if (state.isIdle) _activityController.clear();
     if (!state.isFinished) _summaryController.clear();
+    // Concedida ou tirada nos Ajustes do Sistema, fora daqui.
+    unawaited(ref.read(accessibilityPermissionProvider.notifier).refresh());
 
     _syncFocus(state);
   }
@@ -276,6 +280,8 @@ class _FocusOverlayViewState extends ConsumerState<FocusOverlayView> {
             hintText: 'Em que você vai trabalhar?',
           ),
         ],
+        const SizedBox(height: AppSpacing.xl),
+        const FocusDoNotDisturbRow(),
         const SizedBox(height: AppSpacing.xl),
         EgButton(
           label: 'Iniciar foco',
