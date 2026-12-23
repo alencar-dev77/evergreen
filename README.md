@@ -114,7 +114,7 @@ notarização) está em
 | Módulo | O que faz | Atalho global |
 |---|---|---|
 | **Pin** | Histórico da área de transferência (texto e imagem), com busca, apelidos e itens fixados | `⌘⇧C` |
-| **Focus** | Ciclos de foco e pausa, com o registro do que foi feito em cada sessão | `⌘⇧F` |
+| **Focus** | Ciclos de foco e pausa, com o registro do que foi feito em cada sessão e o Não Perturbe do Mac ligado enquanto você foca | `⌘⇧F` |
 | **Leaf** | Parede de até nove anotações curtas, todas à vista de uma vez | `⌘⇧D` |
 | **Awake** | Impede o Mac de dormir pelo prazo escolhido — a tela, ou só o sistema — e bloqueia o teclado por alguns minutos | `⌘⇧X` |
 | **Echo** | Grava a reunião, separa as vozes, transcreve e resume — tudo local | `⌘⇧E` |
@@ -273,7 +273,7 @@ Configurações → Aplicativo → **Diagnóstico**:
 
 | Permissão | Para quê | Sem ela |
 |---|---|---|
-| **Acessibilidade** | O auto-colar do Pin (desligado por padrão) e o bloqueio de teclado do Awake | O auto-colar só copia; o teclado não é bloqueado |
+| **Acessibilidade** | O auto-colar do Pin (desligado por padrão), o bloqueio de teclado do Awake e o Não Perturbe do Focus | O auto-colar só copia; o teclado não é bloqueado; o Focus conta o tempo sem silenciar o Mac |
 | **Microfone** e **Gravação de tela** | O Echo captura as duas faixas de áudio | O Echo não grava |
 
 Ficam em Ajustes → Privacidade e Segurança.

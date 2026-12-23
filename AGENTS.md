@@ -193,6 +193,9 @@ lista de módulos sonhados) está em
   evento do Caps Lock passa pelo gerenciador de entrada (TSM), que exige a
   fila principal e aborta o processo — era o Evergreen fechando com o
   teclado bloqueado. O subtipo da tecla de sistema é lido na principal.
+- **O Não Perturbe do Focus é ligado pela Central de Controle, via
+  Acessibilidade** (nativo, canal `do_not_disturb`, `DoNotDisturbChannel.swift`),
+  porque o macOS não tem API para isso; o app só desliga o que ele mesmo ligou.
 - **`ScreenCaptureKit` + `Speech` + `FoundationModels`** (nativo, macOS 26) — o
   Echo. Captura de áudio em duas faixas, transcrição e resumo local, sem
   equivalente em Flutter puro; o porquê de cada um está em

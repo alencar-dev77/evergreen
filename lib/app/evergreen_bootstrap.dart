@@ -29,6 +29,7 @@ import '../features/echo/data/echo_summary_runner.dart';
 import '../features/echo/presentation/viewmodels/echo_recorder_state.dart';
 import '../features/echo/presentation/viewmodels/echo_recorder_view_model.dart';
 import '../features/focus/models/focus_notifications.dart';
+import '../features/focus/presentation/viewmodels/focus_do_not_disturb_view_model.dart';
 import '../features/focus/presentation/viewmodels/focus_timer_state.dart';
 import '../features/focus/presentation/viewmodels/focus_timer_view_model.dart';
 import '../features/home/models/evergreen_module.dart';
@@ -179,6 +180,8 @@ class EvergreenBootstrap {
     await _container
         .read(focusTimerViewModelProvider.notifier)
         .recoverInterruptedSession();
+    // Pelo mesmo motivo: o Mac pode ter ficado em silêncio por causa dela.
+    unawaited(_container.read(focusDoNotDisturbProvider.notifier).recover());
 
     await _syncLaunchAtLogin();
     await _setUpMenuBar();
@@ -509,6 +512,9 @@ class EvergreenBootstrap {
         unawaited(MenuBarService.instance.setSessionLabel(next.menuBarLabel));
       }
 
+      // Antes do aviso de fim, que espera por ele.
+      _container.read(focusDoNotDisturbProvider.notifier).follow(next);
+
       // Fim pelo prazo, e não pelo botão: só o prazo vencido chega a
       // `finished` com o relógio zerado.
       final timedOut =
@@ -528,6 +534,17 @@ class EvergreenBootstrap {
         );
       }
     }, fireImmediately: true);
+
+    // Operar a Central de Controle tira o teclado do painel que estiver na
+    // tela, seja qual for.
+    _container.listen(focusDoNotDisturbProvider, (previous, next) {
+      if (previous?.isApplying == next.isApplying) return;
+      if (next.isApplying) {
+        OverlayWindow.instance.lendKeyboard();
+      } else {
+        OverlayWindow.instance.returnKeyboard(clickedAway: next.clickedAway);
+      }
+    });
   }
 
   /// O lembrete de um cartão: adiar, ou abrir a parede com ele escolhido.
@@ -561,6 +578,9 @@ class EvergreenBootstrap {
     required bool notify,
     required bool bringForward,
   }) async {
+    // O Não Perturbe sai antes do aviso: ligado, o macOS calaria também este.
+    await _container.read(focusDoNotDisturbProvider.notifier).settled();
+
     if (notify) {
       final shown =
           !await _isOnScreen(OverlayPanel.focus) &&
@@ -1382,6 +1402,7 @@ class EvergreenBootstrap {
     // morresse — mas o tempo em que ela valeu é do dia, e o Track o perderia.
     await _container.read(awakeViewModelProvider.notifier).turnOff();
     await _container.read(keyboardLockViewModelProvider.notifier).unlock();
+    await _container.read(focusDoNotDisturbProvider.notifier).release();
   }
 
   Future<void> _quit() async {

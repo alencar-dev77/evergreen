@@ -10,7 +10,9 @@ import '../../../../shared/widgets/eg_settings_row.dart';
 import '../../../../shared/widgets/eg_settings_card.dart';
 import '../../../home/models/evergreen_module.dart';
 import '../../../home/presentation/viewmodels/hub_detail_view_model.dart';
+import '../../../pin/presentation/viewmodels/accessibility_permission_view_model.dart';
 import '../../models/focus_settings.dart';
+import '../viewmodels/focus_do_not_disturb_view_model.dart';
 import '../viewmodels/focus_history_view_model.dart';
 import '../viewmodels/focus_settings_view_model.dart';
 import '../widgets/focus_history_list.dart';
@@ -39,6 +41,9 @@ class _FocusSettingsViewState extends ConsumerState<FocusSettingsView> {
   void initState() {
     super.initState();
 
+    // Concedida (e tirada) fora do Evergreen: a hora de perguntar é esta.
+    ref.read(accessibilityPermissionProvider.notifier).refresh();
+
     // O cronômetro roda no engine da janela flutuante e grava direto no banco;
     // esta janela não é avisada. Reler ao abrir a tela é o que faz a sessão
     // recém-concluída aparecer aqui.
@@ -52,6 +57,11 @@ class _FocusSettingsViewState extends ConsumerState<FocusSettingsView> {
     final history = ref.watch(focusHistoryViewModelProvider);
     final settings = ref.watch(focusSettingsViewModelProvider);
     final viewModel = ref.read(focusSettingsViewModelProvider.notifier);
+    final needsPermission =
+        ref.watch(
+          focusDoNotDisturbProvider.select((state) => state.isEnabled),
+        ) &&
+        !ref.watch(accessibilityPermissionProvider);
 
     final tab = widget.tab;
     // As duas abas do Focus: o que já aconteceu e o que vai acontecer. Sem aba
@@ -164,6 +174,29 @@ class _FocusSettingsViewState extends ConsumerState<FocusSettingsView> {
                 value: settings.alertOnScreen,
                 onChanged: viewModel.setAlertOnScreen,
               ),
+              // O Não Perturbe em si se liga no painel, onde o foco começa.
+              EgSettingsRow.toggle(
+                label: 'Desligar o Não Perturbe ao pausar',
+                description:
+                    'As notificações voltam na pausa e se calam ao retomar. '
+                    'Desligado, o silêncio vai até o fim do foco.',
+                value: settings.unsilenceOnPause,
+                onChanged: viewModel.setUnsilenceOnPause,
+              ),
+              // Só quando falta, como no Pin e no Awake.
+              if (needsPermission)
+                EgSettingsRow(
+                  label: 'Permissão de Acessibilidade',
+                  description:
+                      'Sem ela, o macOS não deixa o Evergreen ligar o Não '
+                      'Perturbe.',
+                  trailing: EgButton.secondary(
+                    label: 'Permitir',
+                    onPressed: ref
+                        .read(accessibilityPermissionProvider.notifier)
+                        .request,
+                  ),
+                ),
               if (NotchToggleRow.isAvailable(ref))
                 const NotchToggleRow(
                   module: NotchModule.focus,

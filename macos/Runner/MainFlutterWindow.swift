@@ -141,6 +141,9 @@ class MainFlutterWindow: NSPanel {
     // a janela 0 manda o que está rodando —, mas só a janela 0 atende os
     // botões dela.
     NotchIslandChannel.register(with: controller.engine.binaryMessenger, isOverlay: isOverlay)
+    // Quem liga é a janela 0, onde corre o cronômetro do Focus; o Hub também
+    // precisa desligar, antes de desinstalar.
+    DoNotDisturbChannel.register(with: controller.engine.binaryMessenger)
     // Quem chama é o Hub, onde mora a confirmação; o processo inteiro termina
     // dentro do método, então não importa de qual engine o pedido vem.
     UninstallChannel.register(with: controller.engine.binaryMessenger)

@@ -8,6 +8,7 @@ class FocusSettings {
     this.askSummary = false,
     this.playSound = true,
     this.alertOnScreen = true,
+    this.unsilenceOnPause = false,
   });
 
   /// Duração de uma sessão de foco.
@@ -41,6 +42,12 @@ class FocusSettings {
   /// cima do app em uso sem depender da Central de Notificações do macOS.
   final bool alertOnScreen;
 
+  /// Pausar o foco também desliga o Não Perturbe, até retomar.
+  ///
+  /// Desligado por padrão: a pausa curta é a de quem foi buscar um café, e cada
+  /// volta abre a Central de Controle por um instante.
+  final bool unsilenceOnPause;
+
   /// Opções oferecidas na tela de configurações.
   ///
   /// O piso do foco é 5 min — o "só respondo esse e-mail". Abaixo disso não é
@@ -66,6 +73,7 @@ class FocusSettings {
     bool? askSummary,
     bool? playSound,
     bool? alertOnScreen,
+    bool? unsilenceOnPause,
   }) {
     return FocusSettings(
       focusMinutes: focusMinutes ?? this.focusMinutes,
@@ -75,6 +83,7 @@ class FocusSettings {
       askSummary: askSummary ?? this.askSummary,
       playSound: playSound ?? this.playSound,
       alertOnScreen: alertOnScreen ?? this.alertOnScreen,
+      unsilenceOnPause: unsilenceOnPause ?? this.unsilenceOnPause,
     );
   }
 }

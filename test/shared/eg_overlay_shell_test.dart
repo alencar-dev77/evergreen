@@ -209,21 +209,23 @@ void main() {
     tearDown(() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(overlay, null);
-      OverlayWindow.instance.visible.value = false;
+      OverlayWindow.instance.resetForTest();
     });
 
     /// Quantas vezes o módulo foi avisado de uma abertura.
     late List<int> shows;
+    late int closed;
 
     Future<void> pumpPanel(
       WidgetTester tester, {
       bool selectOnHover = true,
     }) async {
       shows = [];
+      closed = 0;
       await tester.pumpWidget(
         MaterialApp(
           home: EgOverlayShell(
-            onClose: () {},
+            onClose: () => closed++,
             onShow: () => shows.add(1),
             selectOnHover: selectOnHover,
             child: const _Painel(),
@@ -316,6 +318,55 @@ void main() {
       await hoverPanel(tester);
 
       expect(overlayCalls, isEmpty);
+    });
+
+    /// O Não Perturbe do Focus abre a Central de Controle, que toma o teclado
+    /// do painel por um instante.
+    group('com o teclado emprestado', () {
+      final window = OverlayWindow.instance;
+
+      testWidgets('perder o foco não fecha, e ele volta sem reabrir', (
+        tester,
+      ) async {
+        await pumpPanel(tester);
+        window.lendKeyboard();
+        await sendBlur(tester);
+        expect(closed, 0);
+        expect(overlayCalls, isEmpty);
+
+        window.returnKeyboard(clickedAway: false);
+        await tester.pump();
+        expect(overlayCalls, ['takeKeyboardOnHover']);
+
+        await sendFocus(tester);
+        expect(shows, isEmpty);
+        expect(closed, 0);
+      });
+
+      testWidgets('quem clicou em outro app não o perde: o painel fecha', (
+        tester,
+      ) async {
+        await pumpPanel(tester);
+        window.lendKeyboard();
+        await sendBlur(tester);
+        window.returnKeyboard(clickedAway: true);
+        await tester.pump();
+
+        expect(overlayCalls, isEmpty);
+        expect(closed, 1);
+      });
+
+      testWidgets('sem ter perdido o foco, nada acontece no fim', (
+        tester,
+      ) async {
+        await pumpPanel(tester);
+        window.lendKeyboard();
+        window.returnKeyboard(clickedAway: false);
+        await tester.pump();
+
+        expect(overlayCalls, isEmpty);
+        expect(closed, 0);
+      });
     });
 
     testWidgets('o painel escondido não pede nada', (tester) async {

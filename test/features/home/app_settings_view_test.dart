@@ -23,6 +23,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../focus/fake_do_not_disturb_service.dart';
 import '../focus/fake_focus_session_repository.dart';
 import 'backup_fixture.dart';
 import 'fake_diagnostics_service.dart';
@@ -37,6 +38,7 @@ void main() {
   late FakeDiskUsageService disk;
   late FakeDiagnosticsService diagnostics;
   late _FakeUninstallService uninstall;
+  late FakeDoNotDisturbService doNotDisturb;
   late FakeUpdateService updates;
 
   setUp(() async {
@@ -63,6 +65,7 @@ void main() {
     disk = FakeDiskUsageService();
     diagnostics = FakeDiagnosticsService();
     uninstall = _FakeUninstallService();
+    doNotDisturb = FakeDoNotDisturbService();
     updates = FakeUpdateService();
   });
 
@@ -92,6 +95,7 @@ void main() {
           diagnosticsServiceProvider.overrideWithValue(diagnostics),
           // A de verdade encerra o processo — e a suíte junto.
           uninstallServiceProvider.overrideWithValue(uninstall),
+          doNotDisturbServiceProvider.overrideWithValue(doNotDisturb),
           updateServiceProvider.overrideWithValue(updates),
         ],
         child: MaterialApp(theme: AppTheme.build(), home: const HubView()),
@@ -603,6 +607,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(uninstall.calls, 1);
+      expect(doNotDisturb.calls, [
+        'off',
+      ], reason: 'sem o app, ninguém mais desligaria o que o Focus ligou');
     });
 
     testWidgets('o menu da barra cai na tela do aplicativo com a pergunta', (

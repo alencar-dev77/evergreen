@@ -58,6 +58,7 @@ Future<void> confirmUninstall(BuildContext context, WidgetRef ref) async {
   // tirar a tela do aplicativo da árvore, e um `ref.read` de widget
   // desmontado lança — o sim não desinstalaria nada.
   final service = ref.read(uninstallServiceProvider);
+  final doNotDisturb = ref.read(doNotDisturbServiceProvider);
   try {
     final confirmed = await EgConfirmDialog.show(
       context,
@@ -71,6 +72,8 @@ Future<void> confirmUninstall(BuildContext context, WidgetRef ref) async {
     );
     if (!confirmed) return;
 
+    // Sem o app, ninguém mais desligaria o Não Perturbe que o Focus ligou.
+    await doNotDisturb.turnOff();
     await service.uninstall();
   } finally {
     _asking = false;

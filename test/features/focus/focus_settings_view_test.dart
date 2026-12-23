@@ -9,6 +9,7 @@ import 'package:evergreen/shared/widgets/eg_confirm_dialog.dart';
 import 'package:evergreen/shared/widgets/eg_settings_row.dart';
 import 'package:evergreen/shared/widgets/eg_toggle.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -125,6 +126,52 @@ void main() {
     // é — a hora já está na coluna da esquerda.
     expect(find.text('14:30'), findsOneWidget);
     expect(find.text('Sessão'), findsOneWidget);
+  });
+
+  testWidgets('desligar o Não Perturbe ao pausar vem desligado e é gravado', (
+    tester,
+  ) async {
+    await pumpSettings(tester);
+    const label = 'Desligar o Não Perturbe ao pausar';
+    expect(toggleFor(tester, label).value, isFalse);
+
+    toggleFor(tester, label).onChanged!(true);
+    await tester.pumpAndSettle();
+
+    expect(toggleFor(tester, label).value, isTrue);
+    final preferences = await SharedPreferences.getInstance();
+    expect(preferences.getBool('focus.unsilence_on_pause'), isTrue);
+  });
+
+  group('a permissão de Acessibilidade', () {
+    const row = 'Permissão de Acessibilidade';
+
+    void answerPermission({required bool granted}) {
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      const channel = MethodChannel('previous_app_focus');
+      messenger.setMockMethodCallHandler(channel, (_) async => granted);
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    }
+
+    testWidgets('é pedida quando falta', (tester) async {
+      answerPermission(granted: false);
+      await pumpSettings(tester);
+      expect(find.text(row), findsOneWidget);
+    });
+
+    testWidgets('não aparece quando já foi dada', (tester) async {
+      answerPermission(granted: true);
+      await pumpSettings(tester);
+      expect(find.text(row), findsNothing);
+    });
+
+    testWidgets('não é pedida a quem desligou o Não Perturbe', (tester) async {
+      answerPermission(granted: false);
+      await preferences.setBool('focus.do_not_disturb', false);
+      await pumpSettings(tester);
+      expect(find.text(row), findsNothing);
+    });
   });
 
   testWidgets('apenas Pomodoro desabilita as perguntas sem escondê-las', (
