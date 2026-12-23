@@ -511,6 +511,7 @@ class PinOverlayViewModel extends Notifier<PinOverlayState> {
     final settings = _settings.load();
     if (!settings.captures(ClipboardItemClassifier.classify(content))) return;
 
+    _forgetStored(content);
     _rememberSensitive(content);
     if (_sensitive.length > settings.historyLimit) {
       _sensitive.removeRange(settings.historyLimit, _sensitive.length);
@@ -518,6 +519,18 @@ class PinOverlayViewModel extends Notifier<PinOverlayState> {
 
     _reload();
     _emitResults();
+  }
+
+  /// Apaga do banco o mesmo texto, gravado antes sem a marca: a marca diz agora
+  /// que ele é segredo, e a linha antiga o mostraria logo abaixo do coberto.
+  ///
+  /// O fixado fica — foi a pessoa que pediu para guardá-lo.
+  void _forgetStored(String content) {
+    for (final item in _repository.loadAll()) {
+      final id = item.id;
+      if (id == null || item.isPinned || item.isImage) continue;
+      if (item.content.trim() == content.trim()) _repository.delete(id);
+    }
   }
 
   /// Põe o texto no topo dos sigilosos, sem duplicar o que já estava lá.

@@ -117,6 +117,24 @@ void main() {
       expect(stored(), isEmpty);
     });
 
+    test('apaga a linha antiga do mesmo texto, menos a fixada', () async {
+      await start();
+      await copyPlain('$secret\n');
+      await copyPlain('fixada');
+      await copyPlain('outra coisa');
+      await pumpEventQueue();
+      viewModel().togglePin(
+        state().results.firstWhere((item) => item.content == 'fixada'),
+      );
+
+      await copyMarked(secret);
+      await copyMarked('fixada');
+      await pumpEventQueue();
+
+      expect(stored(), ['fixada', 'outra coisa']);
+      expect(state().pinned.single.content, 'fixada');
+    });
+
     test('não volta depois de encerrar e abrir de novo', () async {
       await start();
       await copyMarked(secret);
