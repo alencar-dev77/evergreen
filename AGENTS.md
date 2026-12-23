@@ -456,6 +456,9 @@ lista de módulos sonhados) está em
   janela some no meio do pedido. O aviso é nativo (`HubWindowChannel`), e não o
   `AppLifecycleState`: o engine de um Hub que nasce com o app já ativo se acha
   inativo e nunca notaria a saída.
+- **`⌘Q` esconde o Hub e nunca encerra o Evergreen** (#196): a troca é no item
+  do `MainMenu.xib`, não um veto em `applicationShouldTerminate`, que seguraria
+  também o desligar do Mac e o Sparkle.
 - Espaçamento, tamanho de ícone e **durações** seguem estáticos em
   `app_metrics.dart`, e isso é decisão: o ritmo é do produto, não da pele — um
   app que fica mais lento ao trocar de aparência estaria mentindo sobre o que a
