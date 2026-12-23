@@ -163,6 +163,8 @@ class _PinSettingsViewState extends ConsumerState<PinSettingsView> {
     // As imagens das linhas que saíram, agora — e não só na próxima abertura
     // do Evergreen.
     ref.read(pinImageJanitorProvider).sweep();
+    // Os sigilosos não estão no banco, e sim na memória da janela 0.
+    await ref.read(moduleSettingsNotifierProvider).pinHistoryCleared();
   }
 }
 

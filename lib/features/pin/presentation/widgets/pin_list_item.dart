@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../../../core/design/app_metrics.dart';
 import '../../../../shared/utils/relative_time.dart';
+import '../../../../shared/widgets/eg_button.dart';
 import '../../../../shared/widgets/eg_hoverable.dart';
 import '../../../../shared/widgets/eg_icon.dart';
 import '../../../../shared/widgets/eg_surface.dart';
@@ -25,6 +26,8 @@ class PinListItem extends StatelessWidget {
     this.shortcut,
     this.onTap,
     this.compact = false,
+    this.isRevealed = true,
+    this.onToggleReveal,
   });
 
   final ClipboardItem item;
@@ -47,6 +50,15 @@ class PinListItem extends StatelessWidget {
   /// Variante usada na coluna estreita, quando o preview está aberto.
   final bool compact;
 
+  /// `false` só no sigiloso com o olho fechado: a linha mostra a máscara.
+  final bool isRevealed;
+
+  /// O olho do sigiloso. Fora da coluna estreita, onde o do preview está ao
+  /// lado.
+  final VoidCallback? onToggleReveal;
+
+  bool get _hasEye => item.isSensitive && !compact;
+
   /// Altura da linha em qualquer um dos dois modos.
   static const height = 34.0;
 
@@ -66,6 +78,8 @@ class PinListItem extends StatelessWidget {
       onTap: onTap,
       semanticLabel: _semanticLabel,
       selected: isSelected ? true : null,
+      // O olho é clicável e mora dentro da linha: fundi-la o engoliria.
+      mergeDescendants: !_hasEye,
       builder: (context, state) {
         // Selecionado ganha a cor de destaque em baixa opacidade e a aresta
         // accent à esquerda — distinto do hover neutro, para que a posição do
@@ -109,10 +123,23 @@ class PinListItem extends StatelessWidget {
                       ),
               ),
               SizedBox(width: compact ? AppSpacing.sm : AppSpacing.md),
-              Expanded(child: _label(context)),
+              Expanded(
+                // Quem fala pela linha é o [_semanticLabel].
+                child: ExcludeSemantics(
+                  excluding: _hasEye,
+                  child: _label(context),
+                ),
+              ),
+              if (_hasEye) ...[
+                const SizedBox(width: AppSpacing.sm),
+                PinRevealButton(
+                  isRevealed: isRevealed,
+                  onPressed: onToggleReveal,
+                ),
+              ],
               if (!compact) ...[
                 const SizedBox(width: AppSpacing.sm),
-                _trailing(context),
+                ExcludeSemantics(excluding: _hasEye, child: _trailing(context)),
               ],
             ],
           ),
@@ -133,12 +160,19 @@ class PinListItem extends StatelessWidget {
   /// não há apelido), depois o que ele guarda, e só então tipo, fixado e
   /// atalho. O horário fica de fora — ele está na tela para dar contexto de
   /// relance, e numa frase falada viraria cauda em toda linha.
+  ///
+  /// O sigiloso escondido também não é lido: o leitor de tela é outra forma de
+  /// a tela mostrar o texto.
   String get _semanticLabel {
     // A imagem sem nome já se diz imagem no título ("Imagem de 1280 por
     // 720"); repetir o tipo depois seria o leitor dizer "imagem" duas vezes.
     final image = item.image;
-    final title = image?.spokenTitle ?? item.title;
-    final saysType = image == null || image.name != null;
+    final title = item.isSensitive
+        ? (isRevealed
+              ? 'Texto sigiloso: ${item.firstLine}'
+              : 'Texto sigiloso, escondido')
+        : image?.spokenTitle ?? item.title;
+    final saysType = !item.isSensitive && (image == null || image.name != null);
 
     final parts = <String>[
       if (item.hasAlias) '${item.alias!.trim()}: $title' else title,
@@ -163,6 +197,17 @@ class PinListItem extends StatelessWidget {
   /// contraste de peso e tamanho já separa um do outro, sem precisar de
   /// divisor. Na coluna estreita ao lado do preview só cabe o apelido.
   Widget _label(BuildContext context) {
+    if (item.isSensitive) {
+      // Sem grifo: o que a busca casou foi a palavra, e não este texto.
+      return Text(
+        isRevealed ? item.firstLine : item.title,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        softWrap: false,
+        style: context.eg.text.bodyEmphasis,
+      );
+    }
+
     if (!item.hasAlias || compact) {
       return Text.rich(
         TextSpan(children: _highlighted(context, item.displayTitle)),
@@ -251,6 +296,39 @@ class PinListItem extends StatelessWidget {
       style: context.eg.text.footnote.copyWith(
         color: context.eg.colors.textTertiary,
       ),
+    );
+  }
+}
+
+/// O olho de um item sigiloso, na linha e no preview.
+///
+/// O mesmo desenho do Leaf: riscado e verde enquanto o texto está coberto, que
+/// é o estado ligado.
+class PinRevealButton extends StatelessWidget {
+  const PinRevealButton({
+    super.key,
+    required this.isRevealed,
+    required this.onPressed,
+  });
+
+  final bool isRevealed;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final onPressed = this.onPressed;
+
+    return EgIconButton(
+      icon: isRevealed ? EgIconData.eye : EgIconData.eyeOff,
+      tooltip: isRevealed ? 'Esconder texto (⌘B)' : 'Mostrar texto (⌘B)',
+      size: AppBadgeSizes.sm,
+      iconSize: AppIconSizes.xs,
+      color: isRevealed
+          ? context.eg.colors.textSecondary
+          : context.eg.colors.accentLight,
+      // Abrir e fechar em seguida é o uso normal, e não um duplo clique.
+      repeatable: true,
+      onPressed: onPressed,
     );
   }
 }

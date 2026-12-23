@@ -35,9 +35,19 @@ class PinOverlayViewModel extends Notifier<PinOverlayState> {
   late final PinImageJanitor _janitor;
 
   StreamSubscription<String>? _watchSubscription;
+  StreamSubscription<String>? _sensitiveSubscription;
   StreamSubscription<CapturedImage>? _imageSubscription;
 
   List<ClipboardItem> _allItems = const [];
+
+  /// Os textos sigilosos, do mais recente para o mais antigo.
+  ///
+  /// Só aqui: o repositório não sabe deles, e é isso que garante que uma senha
+  /// não chegue ao disco nem ao backup — ver [ClipboardItem.isSensitive].
+  final _sensitive = <ClipboardItem>[];
+
+  /// Negativo, para nunca coincidir com um `id` do banco.
+  int _nextSensitiveId = -1;
 
   /// De qual documento é o número que está na linha do gerador.
   ///
@@ -57,6 +67,7 @@ class PinOverlayViewModel extends Notifier<PinOverlayState> {
 
     ref.onDispose(() {
       _watchSubscription?.cancel();
+      _sensitiveSubscription?.cancel();
       _imageSubscription?.cancel();
     });
 
@@ -67,6 +78,7 @@ class PinOverlayViewModel extends Notifier<PinOverlayState> {
   /// inicialização do app — a captura roda mesmo com o overlay fechado.
   void startWatching() {
     _watchSubscription ??= _watcher.onCopy.listen(_onClipboardChanged);
+    _sensitiveSubscription ??= _watcher.onSensitive.listen(_onSensitiveCopied);
     _imageSubscription ??= _watcher.onImage.listen(_onImageCopied);
     _watcher.start();
     _isWatching = true;
@@ -88,14 +100,17 @@ class PinOverlayViewModel extends Notifier<PinOverlayState> {
   /// Desliga a captura da área de transferência.
   ///
   /// O caminho do módulo desligado, e a metade do interruptor que mais importa:
-  /// o Pin registra **tudo** o que passa pela área de transferência, senha
-  /// inclusive. Desligá-lo tem de parar a escrita, não só esconder a porta.
+  /// o Pin registra **tudo** o que passa pela área de transferência, inclusive
+  /// a senha que o app de origem não marcou como sigilosa. Desligá-lo tem de
+  /// parar a escrita, não só esconder a porta.
   ///
   /// O histórico que já existe fica onde está — religar devolve a lista como
   /// ela ficou.
   Future<void> stopWatching() async {
     await _watchSubscription?.cancel();
     _watchSubscription = null;
+    await _sensitiveSubscription?.cancel();
+    _sensitiveSubscription = null;
     await _imageSubscription?.cancel();
     _imageSubscription = null;
     _isWatching = false;
@@ -125,8 +140,23 @@ class PinOverlayViewModel extends Notifier<PinOverlayState> {
 
   /// Recarrega o histórico do banco.
   void load() {
-    _allItems = _repository.loadAll();
+    _reload();
     _emitResults(resetSelection: true);
+  }
+
+  /// Relê o banco e junta os sigilosos, cada um no lugar da hora dele entre os
+  /// recentes. O único ponto em que as duas listas viram uma.
+  void _reload() {
+    final merged = [..._repository.loadAll()];
+
+    for (final item in _sensitive.reversed) {
+      final at = merged.indexWhere(
+        (other) => !other.isPinned && !other.copiedAt.isAfter(item.copiedAt),
+      );
+      merged.insert(at < 0 ? merged.length : at, item);
+    }
+
+    _allItems = List.unmodifiable(merged);
   }
 
   /// Prepara o overlay para ser exibido: limpa a busca, tira o filtro e
@@ -137,6 +167,10 @@ class PinOverlayViewModel extends Notifier<PinOverlayState> {
   /// escolhido ontem seria encontrá-lo com metade do histórico faltando, sem
   /// nada explicando o porquê.
   Future<void> prepareForOpen() async {
+    // Antes de qualquer espera: o painel já está subindo, e o olho aberto da
+    // última vez mostraria a senha por um instante.
+    state = state.copyWith(revealedId: null, keepRevealedId: false);
+
     // As preferências são editadas no Hub, que é outro engine: sem reler, o
     // painel abriria com os tipos de ontem. O aviso pelo canal
     // (`ModuleSettingsHost`) já releu esta cópia no instante da mudança — esta
@@ -232,7 +266,7 @@ class PinOverlayViewModel extends Notifier<PinOverlayState> {
     if (id == null || targetId == null) return;
 
     _repository.swapPinnedOrder(id, targetId);
-    _allItems = _repository.loadAll();
+    _reload();
 
     // Sem `preferredIndex`: a seleção segue o item pelo id, que é o ponto —
     // quem se move é a linha, não o cursor.
@@ -313,6 +347,37 @@ class PinOverlayViewModel extends Notifier<PinOverlayState> {
     delete(item);
   }
 
+  /// Mostra ou esconde o texto do sigiloso selecionado (`⌘B`, como no Leaf).
+  void toggleRevealSelected() {
+    final item = state.selectedItem;
+    if (item != null) toggleReveal(item);
+  }
+
+  /// O olho. Seleciona o item junto: o texto fica à mostra só enquanto a
+  /// seleção estiver nele (ver [PinOverlayState.revealedId]).
+  void toggleReveal(ClipboardItem item) {
+    if (!item.isSensitive) return;
+
+    final index = state.results.indexOf(item);
+    if (index < 0) return;
+
+    state = state.copyWith(
+      selectedIndex: index,
+      revealedId: state.isRevealed(item) ? null : item.id,
+      keepRevealedId: false,
+    );
+  }
+
+  /// Esquece os sigilosos — a metade do "Apagar histórico" que não está no
+  /// banco. Quem apaga é o Hub, que é outro engine e não alcança esta memória.
+  void forgetSensitive() {
+    if (_sensitive.isEmpty) return;
+
+    _sensitive.clear();
+    _reload();
+    _emitResults();
+  }
+
   /// Diz se o item selecionado deve ser colado automaticamente no app anterior.
   ///
   /// Relê as preferências do disco antes de responder: o toggle vive no Hub,
@@ -342,6 +407,15 @@ class PinOverlayViewModel extends Notifier<PinOverlayState> {
   Future<bool> copyItem(ClipboardItem item) async {
     final image = item.image;
 
+    if (item.isSensitive) {
+      if (!await _watcher.writeSensitive(item.content)) return false;
+
+      _rememberSensitive(item.content);
+      _reload();
+      _emitResults();
+      return true;
+    }
+
     if (image != null) {
       // A imagem em si, e não o caminho — é o que o destino cola. Sem o
       // arquivo (uma restauração de backup traz a linha e não a imagem) não
@@ -364,17 +438,17 @@ class PinOverlayViewModel extends Notifier<PinOverlayState> {
     }
 
     _repository.upsert(item.copyWith(copiedAt: DateTime.now()));
-    _allItems = _repository.loadAll();
+    _reload();
     _emitResults();
     return true;
   }
 
   void togglePin(ClipboardItem item) {
     final id = item.id;
-    if (id == null) return;
+    if (id == null || item.isSensitive) return;
 
     _repository.setPinned(id, isPinned: !item.isPinned);
-    _allItems = _repository.loadAll();
+    _reload();
     _emitResults();
   }
 
@@ -385,13 +459,13 @@ class PinOverlayViewModel extends Notifier<PinOverlayState> {
   /// a cada abertura.
   void setAlias(ClipboardItem item, String alias) {
     final id = item.id;
-    if (id == null) return;
+    if (id == null || item.isSensitive) return;
 
     final trimmed = alias.trim();
     if (trimmed == (item.alias?.trim() ?? '')) return;
 
     _repository.setAlias(id, trimmed);
-    _allItems = _repository.loadAll();
+    _reload();
     _emitResults();
   }
 
@@ -399,9 +473,13 @@ class PinOverlayViewModel extends Notifier<PinOverlayState> {
     final id = item.id;
     if (id == null) return;
 
-    _repository.delete(id);
-    _janitor.sweep();
-    _allItems = _repository.loadAll();
+    if (item.isSensitive) {
+      _sensitive.removeWhere((other) => other.id == id);
+    } else {
+      _repository.delete(id);
+      _janitor.sweep();
+    }
+    _reload();
 
     // Mantém a seleção na mesma posição da lista, que agora aponta para o item
     // seguinte — o comportamento esperado ao apagar vários itens em sequência.
@@ -409,6 +487,13 @@ class PinOverlayViewModel extends Notifier<PinOverlayState> {
   }
 
   void _onClipboardChanged(String content) {
+    // A mesma senha de volta, agora sem a marca (copiada do campo em que foi
+    // colada): continua sigilosa. Gravá-la aqui desfaria a promessa.
+    if (_sensitive.any((item) => item.content.trim() == content.trim())) {
+      _onSensitiveCopied(content);
+      return;
+    }
+
     final captured = ClipboardItem.capture(content);
     final settings = _settings.load();
 
@@ -419,6 +504,33 @@ class PinOverlayViewModel extends Notifier<PinOverlayState> {
     if (!settings.captures(captured.type)) return;
 
     _store(captured, settings.historyLimit);
+  }
+
+  /// Um texto marcado como sigiloso: entra na lista e não no banco.
+  void _onSensitiveCopied(String content) {
+    final settings = _settings.load();
+    if (!settings.captures(ClipboardItemClassifier.classify(content))) return;
+
+    _rememberSensitive(content);
+    if (_sensitive.length > settings.historyLimit) {
+      _sensitive.removeRange(settings.historyLimit, _sensitive.length);
+    }
+
+    _reload();
+    _emitResults();
+  }
+
+  /// Põe o texto no topo dos sigilosos, sem duplicar o que já estava lá.
+  void _rememberSensitive(String content) {
+    final known = _sensitive.indexWhere(
+      (item) => item.content.trim() == content.trim(),
+    );
+    final id = known < 0 ? _nextSensitiveId-- : _sensitive.removeAt(known).id;
+
+    _sensitive.insert(
+      0,
+      ClipboardItem.capture(content, id: id, isSensitive: true),
+    );
   }
 
   /// Uma imagem copiada: vira arquivo na pasta de imagens e linha no
@@ -453,7 +565,7 @@ class PinOverlayViewModel extends Notifier<PinOverlayState> {
       _janitor.sweep();
     }
 
-    _allItems = _repository.loadAll();
+    _reload();
     _emitResults();
   }
 

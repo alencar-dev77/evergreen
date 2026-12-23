@@ -25,12 +25,20 @@ class ClipboardWatcher {
 
   final MethodChannel _channel;
   final _controller = StreamController<String>.broadcast();
+  final _sensitive = StreamController<String>.broadcast();
   final _images = StreamController<CapturedImage>.broadcast();
 
   bool _isRunning = false;
 
   /// Emite o conteúdo sempre que a área de transferência muda.
   Stream<String> get onCopy => _controller.stream;
+
+  /// Emite o texto que o aplicativo de origem marcou como sigiloso — a senha
+  /// copiada de um gerenciador de senhas.
+  ///
+  /// Separado de [onCopy] para que esquecer de tratá-lo seja não registrar
+  /// nada, e nunca gravar a senha como um texto qualquer.
+  Stream<String> get onSensitive => _sensitive.stream;
 
   /// Emite cada imagem copiada — de um arquivo no Finder, de um navegador, de
   /// uma captura de tela direto para a área de transferência.
@@ -69,6 +77,12 @@ class ClipboardWatcher {
   /// conteúdo novo que o lado nativo confere antes de engolir o evento.
   Future<void> acknowledge(String content) => _invoke('acknowledge', content);
 
+  /// Devolve um texto sigiloso à área de transferência, marcado como sigiloso
+  /// para os outros aplicativos também não o guardarem. Como o [writeImage], já marca a própria escrita como conhecida, e
+  /// devolve `false` quando não deu para escrever.
+  Future<bool> writeSensitive(String content) =>
+      _invoke('writeSensitive', content);
+
   /// Põe a imagem de [path] na área de transferência — a imagem em si, e não
   /// o caminho: é o que o aplicativo de destino cola.
   ///
@@ -95,12 +109,17 @@ class ClipboardWatcher {
       return;
     }
 
-    if (call.method != 'onCopy') return;
+    final target = switch (call.method) {
+      'onCopy' => _controller,
+      'onCopySensitive' => _sensitive,
+      _ => null,
+    };
+    if (target == null) return;
 
     final content = call.arguments as String?;
     if (content == null || content.trim().isEmpty) return;
 
-    if (!_controller.isClosed) _controller.add(content);
+    if (!target.isClosed) target.add(content);
   }
 
   /// `false` quando não há lado nativo — em teste, ou em qualquer plataforma
@@ -121,6 +140,7 @@ class ClipboardWatcher {
     unawaited(stop());
     _channel.setMethodCallHandler(null);
     _controller.close();
+    _sensitive.close();
     _images.close();
   }
 }

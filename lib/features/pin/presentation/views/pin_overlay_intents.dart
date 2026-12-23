@@ -57,6 +57,11 @@ class PinTogglePinIntent extends Intent {
   const PinTogglePinIntent();
 }
 
+/// Mostra ou esconde o texto do item sigiloso selecionado.
+class PinToggleRevealIntent extends Intent {
+  const PinToggleRevealIntent();
+}
+
 /// Apaga o item selecionado, mantendo o overlay aberto.
 class PinDeleteIntent extends Intent {
   const PinDeleteIntent();
@@ -142,6 +147,10 @@ abstract final class PinOverlayIntents {
     // ocorrências. Fora do filtro de CPF ela não faz nada.
     const SingleActivator(LogicalKeyboardKey.keyG, meta: true):
         const PinGenerateTaxIdIntent(),
+    // A mesma tecla do vidro fosco do Leaf, para o mesmo gesto. Num item que
+    // não é sigiloso ela não faz nada.
+    const SingleActivator(LogicalKeyboardKey.keyB, meta: true):
+        const PinToggleRevealIntent(),
     // ⌘⌫, e não Delete puro: o campo de busca está sempre focado, então um
     // Backspace solto precisa continuar apagando o texto digitado.
     const SingleActivator(LogicalKeyboardKey.backspace, meta: true):
@@ -195,6 +204,7 @@ abstract final class PinOverlayIntents {
     onQuickCopy,
     required VoidCallback onTogglePin,
     required VoidCallback onGenerateTaxId,
+    required VoidCallback onToggleReveal,
     required VoidCallback onDelete,
     required Future<void> Function() onOpenSettings,
     required VoidCallback onEditAlias,
@@ -244,6 +254,12 @@ abstract final class PinOverlayIntents {
       PinGenerateTaxIdIntent: CallbackAction<PinGenerateTaxIdIntent>(
         onInvoke: (_) {
           onGenerateTaxId();
+          return null;
+        },
+      ),
+      PinToggleRevealIntent: CallbackAction<PinToggleRevealIntent>(
+        onInvoke: (_) {
+          onToggleReveal();
           return null;
         },
       ),

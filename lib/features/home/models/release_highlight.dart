@@ -32,6 +32,13 @@ class ReleaseHighlight {
   /// ninguém.
   static const all = <ReleaseHighlight>[
     ReleaseHighlight(
+      id: 'pin-sigiloso',
+      title: 'Senhas cobertas no Pin',
+      line:
+          'O que o seu gerenciador de senhas marca como sigiloso aparece '
+          'coberto, com um olho para mostrar, e não é mais gravado no Mac.',
+    ),
+    ReleaseHighlight(
       id: 'focus-nao-perturbe',
       title: 'Não Perturbe durante o foco',
       line:

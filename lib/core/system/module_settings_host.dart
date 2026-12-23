@@ -21,6 +21,10 @@ abstract interface class ModuleSettingsNotifier {
   /// engines: o registro é do lado nativo e é por engine, e o Hub desregistrar
   /// "os atalhos dele" não tiraria do sistema os que a janela 0 registrou.
   Future<void> setSuspended({required bool suspended});
+
+  /// O histórico do Pin foi apagado no banco: esqueça também os textos
+  /// sigilosos, que só existem na memória da janela 0.
+  Future<void> pinHistoryCleared();
 }
 
 /// O aviso indo pelo canal de janela — a implementação de verdade.
@@ -33,6 +37,9 @@ class ChannelModuleSettingsNotifier implements ModuleSettingsNotifier {
   @override
   Future<void> setSuspended({required bool suspended}) =>
       _send('suspend', suspended);
+
+  @override
+  Future<void> pinHistoryCleared() => _send('pin_history_cleared');
 
   Future<void> _send(String method, [Object? arguments]) async {
     // Quando quem pede **é** a janela 0, não há canal nenhum a atravessar.
@@ -70,8 +77,8 @@ class ChannelModuleSettingsNotifier implements ModuleSettingsNotifier {
 ///
 /// Unidirecional e registrado uma vez só — o mesmo arranjo (e as mesmas razões)
 /// do `EchoSummaryHost`. O que muda é o sentido do que trafega: aqui não volta
-/// resultado nenhum, só o aviso de que o disco mudou. Quem lê o disco é sempre
-/// o outro lado.
+/// resultado nenhum, só o aviso de que algo mudou no Hub. Quem lê o disco é
+/// sempre o outro lado.
 abstract final class ModuleSettingsHost {
   static const channel = WindowMethodChannel(
     'module_settings',
@@ -89,6 +96,7 @@ abstract final class ModuleSettingsHost {
   static Future<void> register({
     required Future<void> Function() onReapply,
     required Future<void> Function({required bool suspended}) onSuspendChanged,
+    required void Function() onPinHistoryCleared,
   }) async {
     Future<void> dispatch(String method, Object? arguments) async {
       switch (method) {
@@ -96,6 +104,8 @@ abstract final class ModuleSettingsHost {
           await onReapply();
         case 'suspend':
           await onSuspendChanged(suspended: arguments! as bool);
+        case 'pin_history_cleared':
+          onPinHistoryCleared();
         default:
           throw MissingPluginException('module_settings: $method');
       }
