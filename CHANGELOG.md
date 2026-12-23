@@ -8,6 +8,10 @@ o `./scripts/release` usa as mesmas linhas como notas do GitHub Release.
 
 <!-- novidades: o bump_version escreve abaixo desta linha -->
 
+## 1.10.2 — 23/12/2026
+
+- ⌘Q nas preferências fecha só a janela, sem encerrar o Evergreen (#227)
+
 ## 1.10.1 — 23/12/2026
 
 - Ajustes internos: plano de organização do projeto (#226)
