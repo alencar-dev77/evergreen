@@ -10,7 +10,9 @@ import '../../../../core/window/hub_window.dart';
 import '../../../../core/window/hub_window_channel.dart';
 import '../../../../shared/widgets/eg_background.dart';
 import '../../../awake/presentation/views/awake_settings_view.dart';
+import '../../../echo/models/echo_tab.dart';
 import '../../../echo/presentation/views/echo_settings_view.dart';
+import '../../../echo/presentation/viewmodels/echo_library_view_model.dart';
 import '../../../echo/presentation/viewmodels/echo_playback_view_model.dart';
 import '../../../echo/presentation/viewmodels/echo_rename_request.dart';
 import '../../../echo/presentation/viewmodels/echo_search_focus.dart';
@@ -89,6 +91,9 @@ class _HubViewState extends ConsumerState<HubView> {
   /// "Gerador" seria o app lembrando de algo que ninguém pediu para lembrar.
   final Map<EvergreenModule, String> _tabs = {};
 
+  /// Alguém pediu um módulo ao abrir o Hub. Ver [_introDone].
+  bool _wasSentSomewhere = false;
+
   @override
   void initState() {
     super.initState();
@@ -96,7 +101,15 @@ class _HubViewState extends ConsumerState<HubView> {
     // Quem abriu o Hub pode ter pedido um lugar dentro dele. O aviso pelo canal
     // é para quando ele já estava de pé; esta leitura é para quando ele acabou
     // de nascer, que é o caso de quem fecha uma reunião e vai ver a gravação.
-    unawaited(HubDestination.listen(_goToRequested));
+    unawaited(
+      HubDestination.listen(
+        onGoto: _goToRequested,
+        onMeetings: () {
+          if (!mounted) return;
+          ref.read(echoLibraryViewModelProvider.notifier).refresh();
+        },
+      ),
+    );
     unawaited(_goToRequested());
 
     HubWindowChannel.listen(onLeft: _leaveWithApp);
@@ -135,9 +148,13 @@ class _HubViewState extends ConsumerState<HubView> {
   /// quem deixar o campo em branco. Uma pergunta que reabre a cada Hub deixa de
   /// ser pergunta e vira cobrança. E é o lugar certo também pelo tempo: ela
   /// chega logo depois da marca, como a primeira coisa que o app diz.
+  ///
+  /// Menos quando quem abriu pediu um lugar: a reunião que acabou de terminar
+  /// já está aberta atrás da marca, e a pergunta a levaria embora.
   void _introDone() {
     ref.read(hubIntroViewModelProvider.notifier).complete();
 
+    if (_wasSentSomewhere) return;
     if (ref.read(appSettingsViewModelProvider).userName.isNotEmpty) return;
     setState(() => _selected = null);
   }
@@ -147,8 +164,10 @@ class _HubViewState extends ConsumerState<HubView> {
   /// Roda ao nascer (o Hub estava fechado) e a cada aviso pelo canal (o Hub
   /// estava aberto, escondido atrás de tudo). Ver [HubDestination].
   Future<void> _goToRequested() async {
-    final moduleId = await HubDestination.take();
-    if (moduleId == null || !mounted) return;
+    final target = await HubDestination.take();
+    if (target == null || !mounted) return;
+
+    final moduleId = target.moduleId;
 
     if (moduleId == HubDestination.update) {
       // A versão nova mora na tela do aplicativo; a de novidades abre por cima
@@ -174,7 +193,30 @@ class _HubViewState extends ConsumerState<HubView> {
         .firstOrNull;
     if (module == null) return;
 
+    _wasSentSomewhere = true;
+
+    // Com o Hub de pé, pode haver um campo em edição: sair dele **antes** da
+    // troca é o que guarda o que foi escrito — ver [_focusEchoSearch].
+    _leaveTextField();
     _select(module);
+
+    final tab = target.tab;
+    if (tab == null) return;
+    setState(() => _tabs[module] = tab);
+
+    if (module == EvergreenModule.echo && tab == EchoTab.meetings) {
+      _showMeeting(target.itemId);
+    }
+  }
+
+  /// A lista de reuniões em dia e, com um [id], a reunião aberta na leitura.
+  ///
+  /// Depois do [_select], e não antes: é ele que fecha a região.
+  void _showMeeting(int? id) {
+    final library = ref.read(echoLibraryViewModelProvider.notifier);
+    if (library.reveal(id)) {
+      ref.read(hubDetailProvider.notifier).open(EvergreenModule.echo);
+    }
   }
 
   void _select(EvergreenModule? module) {
@@ -196,7 +238,7 @@ class _HubViewState extends ConsumerState<HubView> {
   /// sumiria sem aviso.
   void _focusEchoSearch() {
     FocusManager.instance.primaryFocus?.unfocus();
-    setState(() => _tabs[EvergreenModule.echo] = 'Reuniões');
+    setState(() => _tabs[EvergreenModule.echo] = EchoTab.meetings);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) ref.read(echoSearchFocusProvider.notifier).request();
     });
@@ -214,12 +256,7 @@ class _HubViewState extends ConsumerState<HubView> {
   /// que **guarda** o que foi escrito, porque toda preferência do Evergreen se
   /// grava ao perder o foco.
   void _handleEscape() {
-    final focus = FocusManager.instance.primaryFocus;
-    if (focus != null &&
-        focus.context?.findAncestorStateOfType<EditableTextState>() != null) {
-      focus.unfocus();
-      return;
-    }
+    if (_leaveTextField()) return;
 
     if (ref.read(hubDetailProvider) != null) {
       ref.read(hubDetailProvider.notifier).close();
@@ -232,6 +269,19 @@ class _HubViewState extends ConsumerState<HubView> {
 
     ref.read(hubPresenceProvider.notifier).systemAnswered();
     unawaited(HubWindow.hideSelf());
+  }
+
+  /// Tira o foco do campo de texto em edição, se há um.
+  ///
+  /// Só do campo: o foco parado no escopo do Hub, largado mais uma vez, sobe
+  /// para o da rota — acima dos atalhos, onde nenhuma tecla chega.
+  bool _leaveTextField() {
+    final focus = FocusManager.instance.primaryFocus;
+    if (focus?.context?.findAncestorStateOfType<EditableTextState>() == null) {
+      return false;
+    }
+    focus!.unfocus();
+    return true;
   }
 
   @override
@@ -618,12 +668,13 @@ class _HubViewState extends ConsumerState<HubView> {
   /// topo entre as sete telas vale mais que a regra de não mostrar uma aba
   /// sozinha.
   ///
-  /// O custo, dito para não se perder: quem abre o Echo cai nos ajustes, não
-  /// na reunião de ontem. Trocar de ideia é reordenar esta lista.
+  /// O custo, dito para não se perder: quem abre o Echo **pela barra lateral**
+  /// cai nos ajustes, não na reunião de ontem. Quem vem do painel do Echo diz a
+  /// aba que quer — ver [HubDestination].
   static List<String> _tabsFor(EvergreenModule module) => switch (module) {
     EvergreenModule.pin => const ['Ajustes', 'Tipos', 'Gerador'],
     EvergreenModule.focus => const ['Ajustes', 'Histórico'],
-    EvergreenModule.echo => const ['Ajustes', 'Reuniões'],
+    EvergreenModule.echo => const [EchoTab.settings, EchoTab.meetings],
     EvergreenModule.nest => const ['Ajustes', 'Destinos'],
     EvergreenModule.leaf => const ['Ajustes'],
     EvergreenModule.awake => const ['Ajustes'],

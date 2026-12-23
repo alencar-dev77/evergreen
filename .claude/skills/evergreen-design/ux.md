@@ -61,6 +61,7 @@ Isso é uma inversão consciente do padrão típico de design de produto (que co
 | `Enter` | Echo | a ação daquele estado: gravar, parar e transcrever, abrir no Hub |
 | `⌘.` | Echo | descarta a gravação em curso e joga o áudio fora |
 | `Esc` | Echo | fecha o painel; a gravação **continua** |
+| `⌘,` | Echo | abre o Hub nos ajustes do Echo, e não na última aba usada |
 | `space` | Hub, leitura do Echo | toca e pausa o áudio da reunião — só com a leitura aberta e a reunião com áudio; num campo de texto, espaço continua sendo espaço |
 | `←` `→` | Hub, leitura do Echo | volta e avança 10 s no áudio da reunião |
 | `⌘R` | Hub, leitura do Echo | o nome da reunião vira campo, com o texto todo selecionado — o mesmo `⌘R` do apelido do Pin; clicar no nome faz o mesmo |

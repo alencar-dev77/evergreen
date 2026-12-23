@@ -18,6 +18,7 @@ import '../../../../shared/widgets/eg_hint_bar.dart';
 import '../../../../shared/widgets/eg_overlay_shell.dart';
 import '../../../../shared/widgets/eg_panel.dart';
 import '../../models/echo_capabilities.dart';
+import '../../models/echo_tab.dart';
 import '../viewmodels/echo_recorder_state.dart';
 import '../viewmodels/echo_recorder_view_model.dart';
 import '../widgets/echo_permission_row.dart';
@@ -99,7 +100,7 @@ class _EchoOverlayViewState extends ConsumerState<EchoOverlayView> {
           _viewModel.reset();
           return;
         }
-        await _openHub();
+        await _openMeeting();
 
       case EchoPhase.failed:
         _viewModel.reset();
@@ -113,17 +114,33 @@ class _EchoOverlayViewState extends ConsumerState<EchoOverlayView> {
     await _viewModel.cancel();
   }
 
-  /// Abre o Hub **no Echo**.
+  /// Abre o Hub **no Echo**, na aba pedida — e na reunião, quando há uma.
   ///
   /// Quem acabou de gravar e aperta "Abrir no Hub" quer ver a reunião, não a
   /// tela em que o Hub por acaso parou da última vez. O destino é pedido antes
   /// de a janela aparecer, porque é ela que o lê ao nascer — ver
   /// [HubDestination].
-  Future<void> _openHub() async {
+  Future<void> _openHub(String tab, {int? meetingId}) async {
     await _close();
-    await HubDestination.request(EvergreenModule.echo.id);
+    await HubDestination.request(
+      EvergreenModule.echo.id,
+      tab: tab,
+      itemId: meetingId,
+    );
     await HubWindow.instance.open();
   }
+
+  /// A reunião que acabou de terminar.
+  Future<void> _openMeeting() => _openHub(
+    EchoTab.meetings,
+    meetingId: ref.read(echoRecorderViewModelProvider).lastMeeting?.id,
+  );
+
+  /// A lista das reuniões. Com uma gravação em curso ela continua: fechar o
+  /// painel nunca para a reunião.
+  Future<void> _openMeetings() => _openHub(EchoTab.meetings);
+
+  Future<void> _openSettings() => _openHub(EchoTab.settings);
 
   @override
   Widget build(BuildContext context) {
@@ -138,7 +155,7 @@ class _EchoOverlayViewState extends ConsumerState<EchoOverlayView> {
             onPrimary: _primary,
             onDiscard: _discard,
             onClose: _close,
-            onOpenSettings: _openHub,
+            onOpenSettings: _openSettings,
           ),
           child: EgOverlayShell(
             onClose: () => unawaited(_close()),
@@ -202,6 +219,12 @@ class _EchoOverlayViewState extends ConsumerState<EchoOverlayView> {
         ],
         const SizedBox(height: AppSpacing.xxl),
         _primaryButton(state),
+        // Ao fim, quem leva às reuniões é o "Abrir no Hub".
+        if (state.phase == EchoPhase.idle ||
+            state.phase == EchoPhase.transcribing) ...[
+          const SizedBox(height: AppSpacing.sm),
+          _meetingsButton(),
+        ],
       ],
     );
   }
@@ -283,6 +306,8 @@ class _EchoOverlayViewState extends ConsumerState<EchoOverlayView> {
             ),
           ],
         ),
+        const SizedBox(height: AppSpacing.sm),
+        _meetingsButton(),
         const SizedBox(height: AppSpacing.md),
         // A promessa da casa, no único lugar do app em que o microfone está
         // ligado. É onde a dúvida existe.
@@ -393,6 +418,14 @@ class _EchoOverlayViewState extends ConsumerState<EchoOverlayView> {
     );
   }
 
+  /// O caminho até o que já foi gravado. É um botão, e não uma dica no rodapé:
+  /// gravando, a barra já está cheia e cortaria a última dica em silêncio.
+  Widget _meetingsButton() => EgButton.secondary(
+    label: 'Ver reuniões',
+    expand: true,
+    onPressed: _openMeetings,
+  );
+
   Widget _primaryButton(EchoRecorderState state) => switch (state.phase) {
     EchoPhase.idle => EgButton(
       label: 'Gravar reunião',
@@ -425,7 +458,7 @@ class _EchoOverlayViewState extends ConsumerState<EchoOverlayView> {
               EgButton.secondary(
                 label: 'Abrir no Hub',
                 expand: true,
-                onPressed: _openHub,
+                onPressed: _openMeeting,
               ),
             ]
           : [
