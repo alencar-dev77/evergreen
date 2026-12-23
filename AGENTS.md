@@ -826,6 +826,7 @@ lista de módulos sonhados) está em
   animada termina: o Hub cai na tela do aplicativo, com a pergunta no topo e o
   cursor dentro. Amarrada ao fim da cena, e não à abertura da janela, porque a
   cena já roda uma vez por build — pergunta que reabre a cada Hub vira cobrança.
+  Se quem abriu o Hub pediu um módulo (o "Abrir no Hub" do Echo), ele fica lá.
   Depois disso o campo continua lá, como primeira linha de "Geral".
 - Módulo com painel flutuante: **não crie uma janela nova** — acrescente um
   valor a `OverlayPanel`, desenhe o painel em `OverlayHost` e registre o atalho

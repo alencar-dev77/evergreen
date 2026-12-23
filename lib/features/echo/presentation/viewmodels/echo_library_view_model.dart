@@ -278,6 +278,43 @@ class EchoLibraryViewModel extends Notifier<EchoLibraryState> {
     await _syncSummary();
   }
 
+  /// Traz a lista em dia e escolhe a reunião [id], se ela ainda existe — é o
+  /// "Abrir no Hub" do painel. Devolve se havia o que abrir.
+  ///
+  /// À parte do [load] por duas razões. O [load] só roda quando a tela do Echo
+  /// nasce, e com o Hub já nela a reunião recém-gravada não estaria na lista. E
+  /// ele espera o canal nativo antes de entregar as reuniões: a leitura
+  /// abriria vazia.
+  ///
+  /// A busca de pé sai: a reunião pedida pode não estar entre os resultados, e
+  /// a lista ficaria sem nenhuma linha marcada.
+  bool reveal(int? id) {
+    final meetings = _repository.loadAll();
+    final found = id != null && meetings.any((meeting) => meeting.id == id);
+
+    state = state.copyWith(
+      meetings: meetings,
+      selectedId: found ? id : null,
+      query: '',
+      results: const [],
+      clearActiveEntry: true,
+      clearJump: true,
+    );
+    return found;
+  }
+
+  /// Traz a lista em dia sem mexer no que se está lendo ou buscando — uma
+  /// reunião acabou de ser guardada pela janela flutuante.
+  void refresh() {
+    final meetings = _repository.loadAll();
+    final stillThere = meetings.any(
+      (meeting) => meeting.id == state.selectedId,
+    );
+
+    state = state.copyWith(meetings: meetings, clearSelection: !stillThere);
+    _refreshSearch();
+  }
+
   /// Escolhe a reunião pela lista — e esquece o último salto da busca.
   ///
   /// O salto é de um gesto só. Sobrando no estado, abrir a mesma reunião pela
@@ -428,14 +465,7 @@ class EchoLibraryViewModel extends Notifier<EchoLibraryState> {
   /// `EchoAudioJanitor`, como em qualquer outro jeito de apagar a reunião.
   void clear() {
     _repository.clearAll();
-
-    final meetings = _repository.loadAll();
-    final stillThere = meetings.any(
-      (meeting) => meeting.id == state.selectedId,
-    );
-
-    state = state.copyWith(meetings: meetings, clearSelection: !stillThere);
-    _refreshSearch();
+    refresh();
   }
 
   /// Põe na área de transferência a face aberta da reunião.

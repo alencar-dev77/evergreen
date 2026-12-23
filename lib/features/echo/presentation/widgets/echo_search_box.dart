@@ -75,6 +75,15 @@ class _EchoSearchBoxState extends ConsumerState<EchoSearchBox> {
       );
     });
 
+    // A busca também é encerrada de fora — o "Abrir no Hub" do painel leva a
+    // uma reunião —, e o campo não pode continuar mostrando o texto dela.
+    ref.listen<String>(
+      echoLibraryViewModelProvider.select((state) => state.query),
+      (_, next) {
+        if (next.isEmpty && _controller.text.isNotEmpty) _controller.clear();
+      },
+    );
+
     // A linha que as setas apontam não está onde o leitor de tela está — ele
     // fica no campo. Sem o anúncio, `↑↓` mudariam a seleção em silêncio.
     ref.listen<int?>(

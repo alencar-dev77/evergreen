@@ -1073,6 +1073,11 @@ class EvergreenBootstrap {
       previous,
       next,
     ) {
+      final saved = next.lastMeeting;
+      if (saved != null && saved.id != previous?.lastMeeting?.id) {
+        unawaited(HubDestination.announceMeetings());
+      }
+
       if (previous?.menuBarLabel == next.menuBarLabel) return;
 
       unawaited(MenuBarService.instance.setEchoLabel(next.menuBarLabel));

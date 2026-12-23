@@ -21,7 +21,7 @@ class EchoCloseIntent extends Intent {
   const EchoCloseIntent();
 }
 
-/// Abre as preferências (Hub) e fecha o painel.
+/// Abre o Hub nos ajustes do Echo e fecha o painel.
 class EchoOpenSettingsIntent extends Intent {
   const EchoOpenSettingsIntent();
 }
