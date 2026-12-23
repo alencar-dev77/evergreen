@@ -8,6 +8,10 @@ o `./scripts/release` usa as mesmas linhas como notas do GitHub Release.
 
 <!-- novidades: o bump_version escreve abaixo desta linha -->
 
+## 1.10.0 — 23/12/2026
+
+- Senhas do gerenciador aparecem cobertas no Pin e não são mais gravadas (#225)
+
 ## 1.9.0 — 23/12/2026
 
 - Novidades depois de atualizar, e a apresentação de boas-vindas só na primeira vez (#201)
