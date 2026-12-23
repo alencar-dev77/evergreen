@@ -8,6 +8,10 @@ o `./scripts/release` usa as mesmas linhas como notas do GitHub Release.
 
 <!-- novidades: o bump_version escreve abaixo desta linha -->
 
+## 1.7.0 — 23/12/2026
+
+- Abrir no Hub vai direto para a reunião que acabou, e o painel do Echo ganha o botão Ver reuniões (#198)
+
 ## 1.6.0 — 23/12/2026
 
 - As preferências somem ao clicar fora delas (#197)
