@@ -78,7 +78,7 @@ class EgGradients {
     ],
   );
 
-  /// O palco da apresentação de boas-vindas.
+  /// O palco da apresentação de boas-vindas e das novidades.
   LinearGradient get onboardingStage => LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,

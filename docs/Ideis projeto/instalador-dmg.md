@@ -79,7 +79,7 @@ Duas coisas que o `.dmg` trouxe e o `run_build_copy` nunca tinha mostrado:
   minimizado" é ligado: quem instalava abria e não via janela nenhuma. Agora a
   apresentação de boas-vindas pendente abre o Hub mesmo minimizado
   (`EvergreenBootstrap._openHubIfRequested`), na mesma régua dela — uma vez
-  por build.
+  por instalação. Quem só atualiza não tem o Hub aberto por isso.
 - **Rodar de dentro do `.dmg` ou dos Downloads.** O macOS executa o app de uma
   cópia temporária (App Translocation), e o item de "iniciar com o macOS" fica
   preso a esse caminho. O `AppLocationGuard` (nativo, antes do Flutter subir)

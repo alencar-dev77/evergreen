@@ -44,6 +44,7 @@ import '../features/home/data/app_settings_repository.dart';
 import '../features/home/data/hub_intro_repository.dart';
 import '../features/home/data/module_settings_repository.dart';
 import '../features/home/data/onboarding_repository.dart';
+import '../features/home/data/release_highlights_repository.dart';
 import '../features/leaf/data/leaf_repository.dart';
 import '../features/nest/data/nest_channel.dart';
 import '../features/nest/data/nest_file_service.dart';
@@ -190,6 +191,12 @@ final hubIntroRepositoryProvider = Provider<HubIntroRepository>(
 final onboardingRepositoryProvider = Provider<OnboardingRepository>(
   (ref) => OnboardingRepository(ref.watch(sharedPreferencesProvider)),
 );
+
+final releaseHighlightsRepositoryProvider =
+    Provider<ReleaseHighlightsRepository>(
+      (ref) =>
+          ReleaseHighlightsRepository(ref.watch(sharedPreferencesProvider)),
+    );
 
 /// Assinatura da build instalada, lida uma vez por engine.
 ///

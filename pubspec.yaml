@@ -93,6 +93,7 @@ flutter:
   assets:
     - assets/icons/
     - assets/onboarding/
+    - assets/highlights/
     # As licenças que a tela "Licenças" mostra e o Flutter não junta sozinho:
     # a do próprio Evergreen e a dos pacotes Swift (ver `LicenseCatalog`).
     - LICENSE

@@ -26,6 +26,7 @@ import '../../../track/presentation/views/track_view.dart';
 import '../../../track/presentation/widgets/track_reader.dart';
 import '../../../../core/window/hub_destination.dart';
 import '../../models/evergreen_module.dart';
+import '../../models/release_highlight.dart';
 import '../viewmodels/hub_detail_view_model.dart';
 import '../viewmodels/app_screen_request.dart';
 import '../viewmodels/app_settings_view_model.dart';
@@ -33,8 +34,10 @@ import '../viewmodels/hub_intro_view_model.dart';
 import '../viewmodels/hub_presence_view_model.dart';
 import '../viewmodels/module_settings_view_model.dart';
 import '../viewmodels/onboarding_view_model.dart';
+import '../viewmodels/release_highlights_view_model.dart';
 import '../viewmodels/updates_view_model.dart';
 import '../widgets/hub_detail_region.dart';
+import '../widgets/hub_highlights.dart';
 import '../widgets/hub_update.dart';
 import '../widgets/licenses_reader.dart';
 import '../widgets/hub_intro.dart';
@@ -300,6 +303,10 @@ class _HubViewState extends ConsumerState<HubView> {
       if (next != null && _selected != null) _select(null);
     });
 
+    final highlights = ref.watch(releaseHighlightsViewModelProvider);
+    final isUpdating = ref.watch(updatePresentationProvider);
+    final onboarding = ref.watch(onboardingViewModelProvider);
+
     return Scaffold(
       backgroundColor: context.eg.colors.canvas,
       // A abertura fica por cima, e não no lugar do Hub: a tela de baixo monta
@@ -314,11 +321,15 @@ class _HubViewState extends ConsumerState<HubView> {
           fit: StackFit.expand,
           children: [
             _hub(),
+            // Uma camada de cada vez: duas disputariam o teclado, e o cartão da
+            // versão nova, pedido com outra aberta, ficaria atrás dela.
+            if (highlights.isNotEmpty && !isUpdating && !onboarding.visible)
+              _highlights(highlights),
             // A apresentação vem antes da abertura animada na pilha porque a
             // abertura é quem cobre tudo: a marca entra, a marca sai, e o que
             // estava embaixo dela é a primeira coisa que a pessoa vê.
-            if (ref.watch(updatePresentationProvider)) _update(),
-            if (ref.watch(onboardingViewModelProvider).visible) _onboarding(),
+            if (isUpdating) _update(),
+            if (onboarding.visible && !isUpdating) _onboarding(),
             if (ref.watch(hubIntroViewModelProvider))
               HubIntro(onDone: _introDone),
           ],
@@ -380,6 +391,31 @@ class _HubViewState extends ConsumerState<HubView> {
                 ),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// As novidades de quem atualizou, com o teclado delas.
+  ///
+  /// Os atalhos ficam aqui pelo motivo da apresentação: Esc fecha as novidades,
+  /// e não a janela.
+  Widget _highlights(List<ReleaseHighlight> highlights) {
+    final model = ref.read(releaseHighlightsViewModelProvider.notifier);
+
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.enter): model.close,
+        const SingleActivator(LogicalKeyboardKey.escape): model.close,
+      },
+      child: FocusScope(
+        child: Focus(
+          autofocus: true,
+          child: HubHighlights(
+            highlights: highlights,
+            version: AppInfo.versionLabel,
+            onClose: model.close,
           ),
         ),
       ),

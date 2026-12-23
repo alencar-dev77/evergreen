@@ -410,11 +410,21 @@ lista de módulos sonhados) está em
   obriga a mexer na suíte para desligar a funcionalidade, e aí ninguém desliga.
   Hoje existem duas, as duas em `true`: `intro` (a abertura animada do Hub) e
   `onboarding` (a apresentação de boas-vindas). Cada uma decide num ponto só —
-  `HubIntroViewModel.build` e `OnboardingViewModel.build` —, e nenhuma grava o
+  `HubIntroViewModel.build` e `OnboardingViewModel.build`; desligada, a segunda
+  também tira o "Ver apresentação" da tela do aplicativo —, e nenhuma grava o
   "já vi" quando desligada: religar apresenta quem nunca foi apresentado, em vez
   de ter consumido a vez dele calado. Houve uma terceira, `themes`, e ela saiu
   junto com o tema `apple`: uma bandeira existe para desligar algo pronto, e o
   que ela desligava deixou de existir.
+- **Mudança que quem usa vê ganha um destaque nas novidades, na mesma PR.** A
+  lista é `ReleaseHighlight.all`, escrita à mão, do mais novo para o mais
+  antigo; correção e ajuste interno ficam só no changelog. O `id` é fixo e
+  nunca reaproveitado — é ele que diz quem já viu, e não a versão, que a PR não
+  sabe: quem a decide é o bump, no merge. Imagem (`assets/highlights/`, no
+  dobro do tamanho, com dado de exemplo) só para recurso novo ou mudança grande
+  de layout. Instalação nova não vê as de hoje, e novidade nunca abre o Hub
+  sozinha. A apresentação de boas-vindas é uma vez por instalação; a abertura
+  animada segue uma vez por build.
 - **O app é dark-only e tem uma pele só, a "Estufa" — e widget nenhum guarda um
   valor visual.** Tudo vem do tema pelo contexto (`context.eg.colors.accent`,
   `context.eg.text.body`, `context.eg.shapes.radiusCard`); os literais existem
@@ -441,7 +451,7 @@ lista de módulos sonhados) está em
   no Esc: aberto atrás das outras janelas, era reencontrado depois e voltava
   para a frente com o mouse passando por cima. Quem decide é o
   `HubPresenceViewModel`, e ele fica com leitura aberta, diálogo, abertura,
-  apresentação, cartão de versão nova ou permissão em andamento — tela do Hub
+  apresentação, novidades, cartão de versão nova ou permissão em andamento — tela do Hub
   que **peça uma permissão do macOS** chama `waitForSystem` antes, senão a
   janela some no meio do pedido. O aviso é nativo (`HubWindowChannel`), e não o
   `AppLifecycleState`: o engine de um Hub que nasce com o app já ativo se acha

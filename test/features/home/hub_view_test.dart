@@ -1,5 +1,4 @@
 import 'package:evergreen/app/providers.dart';
-import 'package:evergreen/core/app_info.dart';
 import 'package:evergreen/core/storage/app_database.dart';
 import 'package:evergreen/features/echo/data/echo_repository.dart';
 import 'package:evergreen/features/leaf/data/leaf_repository.dart';
@@ -13,6 +12,7 @@ import 'package:evergreen/features/home/presentation/viewmodels/updates_view_mod
 import 'package:evergreen/shared/widgets/eg_shortcut_recorder.dart';
 import 'package:evergreen/features/home/presentation/widgets/local_model_section.dart';
 import 'package:evergreen/features/home/presentation/views/hub_view.dart';
+import 'package:evergreen/features/home/presentation/widgets/hub_highlights.dart';
 import 'package:evergreen/features/home/presentation/widgets/licenses_reader.dart';
 import 'package:evergreen/features/home/presentation/widgets/module_switch.dart';
 import 'package:evergreen/shared/feature_flags.dart';
@@ -25,6 +25,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqlite3/sqlite3.dart';
 
+import 'already_introduced.dart';
 import '../focus/fake_focus_session_repository.dart';
 import '../echo/fake_echo_channel.dart';
 import '../pin/fake_clipboard_repository.dart';
@@ -48,9 +49,9 @@ void main() {
     // Duas chaves, dois caminhos de primeira vez que este teste não quer: a
     // apresentação de boas-vindas (que espera seis cliques em "Próximo") e a
     // pergunta do nome (que leva o Hub para a tela do aplicativo). Aqui o app
-    // já foi apresentado nesta build e já sabe com quem fala.
+    // já foi apresentado e já sabe com quem fala.
     SharedPreferences.setMockInitialValues({
-      'app.onboarding_seen_build': AppInfo.readBuildStamp(),
+      ...alreadyIntroduced(),
       'app.user_name': 'Lucas',
     });
     preferences = await SharedPreferences.getInstance();
@@ -289,6 +290,17 @@ void main() {
 
       expect(lookups, isEmpty);
     }, skip: !FeatureFlags.onboarding);
+
+    testWidgets('nas novidades, a janela fica', (tester) async {
+      await preferences.remove('app.seen_highlights');
+      final lookups = watchWindowLookups();
+      await pumpHub(tester);
+
+      expect(find.byType(HubHighlights), findsOneWidget);
+      await tell(tester, 'onAppLeft');
+
+      expect(lookups, isEmpty);
+    });
 
     /// O caminho dos Ajustes do macOS: a janela espera, por quantas idas e
     /// vindas forem, até a pessoa clicar nela — o mouse passando por cima já

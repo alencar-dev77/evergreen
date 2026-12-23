@@ -1,5 +1,4 @@
 import 'package:evergreen/app/providers.dart';
-import 'package:evergreen/core/app_info.dart';
 import 'package:evergreen/core/design/app_theme.dart';
 import 'package:evergreen/core/design/eg_tokens.dart';
 import 'package:evergreen/core/storage/app_database.dart';
@@ -24,6 +23,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqlite3/sqlite3.dart';
 
+import '../home/already_introduced.dart';
 import '../pin/fake_clipboard_repository.dart';
 import 'fake_echo_audio.dart';
 import 'fake_echo_channel.dart';
@@ -45,7 +45,7 @@ void main() {
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({
-      'app.onboarding_seen_build': AppInfo.readBuildStamp(),
+      ...alreadyIntroduced(),
       'app.user_name': 'Lucas',
     });
     preferences = await SharedPreferences.getInstance();

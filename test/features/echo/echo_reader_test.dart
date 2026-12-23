@@ -1,5 +1,4 @@
 import 'package:evergreen/app/providers.dart';
-import 'package:evergreen/core/app_info.dart';
 import 'package:evergreen/core/design/app_theme.dart';
 import 'package:evergreen/core/storage/app_database.dart';
 import 'package:evergreen/features/echo/data/echo_repository.dart';
@@ -20,6 +19,7 @@ import 'package:evergreen/shared/widgets/eg_confirm_dialog.dart';
 import 'package:evergreen/core/design/app_metrics.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../home/already_introduced.dart';
 import '../pin/fake_clipboard_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqlite3/sqlite3.dart';
@@ -48,9 +48,9 @@ void main() {
     // Duas chaves, dois caminhos de primeira vez que este teste não quer: a
     // apresentação de boas-vindas (que espera seis cliques em "Próximo") e a
     // pergunta do nome (que leva o Hub para a tela do aplicativo). Aqui o app
-    // já foi apresentado nesta build e já sabe com quem fala.
+    // já foi apresentado e já sabe com quem fala.
     SharedPreferences.setMockInitialValues({
-      'app.onboarding_seen_build': AppInfo.readBuildStamp(),
+      ...alreadyIntroduced(),
       'app.user_name': 'Lucas',
     });
     preferences = await SharedPreferences.getInstance();
