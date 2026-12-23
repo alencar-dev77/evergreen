@@ -647,6 +647,17 @@ lista de módulos sonhados) está em
   `kMDItemIsScreenCapture` e tamanho parado entre duas voltas. O Pin guarda a
   própria cópia — apagar o print não tira o item. Ver
   [docs/Ideis projeto/pin-imagens.md](docs/Ideis%20projeto/pin-imagens.md).
+- **Texto marcado como sigiloso nunca chega ao repositório, só à memória da
+  janela 0** (#221). A marca é o `org.nspasteboard.ConcealedType`, que os
+  gerenciadores de senhas põem; ele vem por um aviso próprio
+  (`onCopySensitive`), vive numa lista do `PinOverlayViewModel` com `id`
+  negativo e some ao encerrar. É por não ser gravado que não fixa nem recebe
+  apelido. Coberto por uma máscara de tamanho fixo, com um olho (`⌘B`); a busca
+  e o leitor de tela não leem o texto coberto, e à mostra ele é `Text`, nunca
+  `SelectableText`: um pedaço copiado dali sairia sem a marca e seria gravado.
+  Copiar devolve o texto marcado (`writeSensitive`). Chegando marcado um texto
+  que já estava no banco, a linha não fixada sai. O "Apagar histórico" do Hub
+  alcança essa memória pelo `pinHistoryCleared` do `ModuleSettingsHost`.
 - **O Pin escreve num lugar só: o gerador de CPF e CNPJ.** Ele é uma linha no
   topo da lista dentro do filtro daquele documento, e paga três exceções às
   regras daqui — as pílulas de CPF e CNPJ estão sempre na fila (senão o gerador
@@ -746,7 +757,8 @@ lista de módulos sonhados) está em
   tabelas alheias. Consequência prática: cada módulo novo o alimenta de graça, e
   a única obrigação é a do lado dele — **nunca ler o conteúdo de um item do
   Pin**. A consulta do Track pede `copied_at` e `type`, e mais nada, porque o
-  Pin registra tudo o que passa pela área de transferência, senha inclusive.
+  Pin registra tudo o que passa pela área de transferência, inclusive a senha
+  que o app de origem não marcou como sigilosa.
   O mesmo vale para o que segue ao modelo local: só o agregado. Por que o
   Track mede "tempo registrado" (foco **mais** reunião) e o que mais a
   construção decidiu: [docs/Ideis projeto/track-diario-do-dia.md](docs/Ideis%20projeto/track-diario-do-dia.md).

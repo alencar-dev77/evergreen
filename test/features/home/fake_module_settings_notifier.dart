@@ -19,4 +19,10 @@ class FakeModuleSettingsNotifier implements ModuleSettingsNotifier {
   @override
   Future<void> setSuspended({required bool suspended}) async =>
       suspensions.add(suspended);
+
+  /// Quantas vezes o histórico do Pin foi apagado pelo Hub.
+  int pinHistoryClears = 0;
+
+  @override
+  Future<void> pinHistoryCleared() async => pinHistoryClears++;
 }

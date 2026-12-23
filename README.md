@@ -187,6 +187,7 @@ Em Mac sem recorte nada disso existe, nem as linhas de preferência.
 | `⌘P` | Fixa/desafixa o item selecionado |
 | `⌘G` | No filtro de CPF ou CNPJ, gera um documento válido e copia |
 | `⌥↑` `⌥↓` | Reordena o fixado selecionado dentro do grupo |
+| `⌘B` | Mostra ou esconde o texto sigiloso selecionado |
 | `⌘⌫` | Apaga o item selecionado, sem fechar o painel |
 | `⌘R` | Dá um apelido ao item selecionado |
 | `tab` | Abre o preview do item |
@@ -208,6 +209,14 @@ copiada do navegador ou um arquivo de imagem copiado no Finder — e colar
 devolve a imagem, não o caminho. Quando a cópia traz texto e imagem juntos (um
 parágrafo do Pages), fica o texto. Arquivos que não são imagem e rich text
 continuam de fora.
+
+#### Senhas e outros textos sigilosos
+
+O texto que um gerenciador de senhas marca como sigiloso aparece coberto na
+lista, com um olho para mostrar (`⌘B`), e pode ser copiado sem mostrar. Ele fica
+só na memória: não vai para o disco nem para o backup, não fixa nem recebe
+apelido, e some quando o Evergreen é encerrado. Uma senha copiada de um app que
+não a marca entra no histórico como qualquer texto.
 
 #### Apelidos
 

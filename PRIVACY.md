@@ -1,6 +1,6 @@
 # Política de privacidade
 
-Última atualização: 22 de dezembro de 2026.
+Última atualização: 23 de dezembro de 2026.
 
 O Evergreen é um aplicativo para macOS que roda inteiro no seu Mac. Ele não tem
 conta, servidor, sincronização, anúncio nem telemetria. **Quem o desenvolve não
@@ -43,10 +43,15 @@ E, só enquanto uma atualização baixa, o instalador dela fica em
 | **Backup** | Cópias do banco de dados, feitas por você ou automaticamente, e as de segurança feitas antes de restaurar | As 5 mais recentes, mais até 3 de segurança |
 | **Diagnóstico** | Um registro de erros do próprio app | Cerca de 3 MB; os mais antigos saem primeiro |
 
-**O Pin guarda tudo o que passa pela área de transferência, inclusive senhas.**
+**O Pin guarda tudo o que passa pela área de transferência, inclusive uma senha
+copiada de um app que não a marca como sigilosa.**
 Isso fica só no seu Mac — e vai junto em cada backup, que é uma cópia do banco.
 Para que um item não fique no histórico, apague-o no painel do Pin (`⌘⌫`) ou
 desligue o módulo.
+
+**O que um gerenciador de senhas marca como sigiloso não é gravado**: fica só na
+memória, escondido no painel até você pedir para ver, e some quando o Evergreen é
+encerrado. Não vai para o disco nem para o backup.
 
 **O registro de diagnóstico não guarda conteúdo**: nada do que você copiou,
 anotou, gravou ou o nome de um arquivo seu. Ele só sai do seu Mac se você usar

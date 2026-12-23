@@ -15,9 +15,11 @@ class ClipboardItem {
     this.pinnedAt,
     this.alias,
     this.image,
+    this.isSensitive = false,
   });
 
-  /// Identificador no banco local. `null` enquanto o item não foi persistido.
+  /// Identificador no banco local. `null` enquanto o item não foi persistido, e
+  /// negativo no item sigiloso, que nunca é — ver [isSensitive].
   final int? id;
 
   /// Conteúdo integral copiado.
@@ -48,19 +50,37 @@ class ClipboardItem {
   /// A imagem, quando o item é uma — ver [PinImage].
   final PinImage? image;
 
+  /// O aplicativo de origem marcou o texto como sigiloso (a senha copiada de um
+  /// gerenciador de senhas).
+  ///
+  /// Um item assim vive só na memória da janela 0: não chega ao banco, logo não
+  /// chega ao backup, e some quando o Evergreen é encerrado. É por isso que ele
+  /// não fixa nem recebe apelido — os dois exigiriam gravá-lo.
+  final bool isSensitive;
+
+  /// O que aparece no lugar do texto sigiloso. Tamanho fixo: uma máscara do
+  /// tamanho da senha contaria quantos caracteres ela tem.
+  static const mask = '••••••••••••';
+
   bool get isImage => image != null;
 
   /// O item tem um apelido para exibir.
   bool get hasAlias => alias != null && alias!.trim().isNotEmpty;
 
   /// Cria um item ainda não persistido a partir de um conteúdo capturado.
-  factory ClipboardItem.capture(String content, {DateTime? at}) {
+  factory ClipboardItem.capture(
+    String content, {
+    DateTime? at,
+    int? id,
+    bool isSensitive = false,
+  }) {
     return ClipboardItem(
-      id: null,
+      id: id,
       content: content,
       type: ClipboardItemClassifier.classify(content),
       isPinned: false,
       copiedAt: at ?? DateTime.now(),
+      isSensitive: isSensitive,
     );
   }
 
@@ -85,7 +105,11 @@ class ClipboardItem {
   /// O que a busca lê além do título: o texto inteiro, ou — numa imagem — o
   /// caminho e o site de onde ela veio. A chave `imagem:…` não é texto de
   /// ninguém, e casar "imagem" com todas elas seria ruído.
-  String get searchableContent => image?.searchable ?? content;
+  ///
+  /// Do sigiloso ela lê só a palavra: achar a linha digitando um pedaço da
+  /// senha seria confirmar a senha com o texto escondido.
+  String get searchableContent =>
+      isSensitive ? 'texto sigiloso' : image?.searchable ?? content;
 
   /// Texto exibido na lista: primeira linha não vazia, sem espaços nas pontas.
   ///
@@ -97,12 +121,18 @@ class ClipboardItem {
     // Imagem cuja descrição não sobreviveu: a chave não é título de ninguém.
     if (type == ClipboardItemType.image) return 'Imagem';
 
-    final firstLine = content
+    return isSensitive ? mask : firstLine;
+  }
+
+  /// A primeira linha não vazia do conteúdo — no sigiloso, o que a máscara do
+  /// [title] cobre e só aparece com o olho aberto.
+  String get firstLine {
+    final line = content
         .split('\n')
         .map((line) => line.trim())
         .firstWhere((line) => line.isNotEmpty, orElse: () => '');
 
-    return firstLine.isEmpty ? content.trim() : firstLine;
+    return line.isEmpty ? content.trim() : line;
   }
 
   /// Verdadeiro quando o conteúdo tem mais do que a linha exibida na lista.
@@ -137,6 +167,7 @@ class ClipboardItem {
       // a única forma de tirá-lo por aqui — `null` significa "não mexe".
       alias: alias ?? this.alias,
       image: image ?? this.image,
+      isSensitive: isSensitive,
     );
   }
 

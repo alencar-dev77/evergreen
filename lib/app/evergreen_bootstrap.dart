@@ -192,6 +192,9 @@ class EvergreenBootstrap {
     await ModuleSettingsHost.register(
       onReapply: _applyModuleSettings,
       onSuspendChanged: _setShortcutsSuspended,
+      onPinHistoryCleared: () => _container
+          .read(pinOverlayViewModelProvider.notifier)
+          .forgetSensitive(),
     );
     await GlobalShortcutService.instance.initialize();
     await _applyModuleSettings();
