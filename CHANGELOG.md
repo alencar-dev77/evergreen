@@ -8,6 +8,10 @@ o `./scripts/release` usa as mesmas linhas como notas do GitHub Release.
 
 <!-- novidades: o bump_version escreve abaixo desta linha -->
 
+## 1.6.0 — 23/12/2026
+
+- As preferências somem ao clicar fora delas (#197)
+
 ## 1.5.3 — 17/12/2026
 
 - Decisões no AGENTS.md, sem docs de plano já feito (#192)
