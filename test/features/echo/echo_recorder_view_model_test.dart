@@ -9,6 +9,7 @@ import 'package:evergreen/features/echo/models/meeting_segment.dart';
 import 'package:evergreen/features/echo/models/voice_separation.dart';
 import 'package:evergreen/features/echo/presentation/viewmodels/echo_recorder_state.dart';
 import 'package:evergreen/features/echo/presentation/viewmodels/echo_recorder_view_model.dart';
+import 'package:evergreen/features/home/presentation/viewmodels/hub_presence_view_model.dart';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -249,6 +250,18 @@ void main() {
     await viewModel().requestScreenRecording();
     expect(channel.requested, ['microphone', 'screenRecording']);
     expect(state().capabilities.canRecord, isTrue);
+  });
+
+  test('o Hub espera na tela enquanto a permissão não é dada', () async {
+    // O sistema responde "ainda não" na hora, com a pessoa a caminho dos
+    // Ajustes: sair do Evergreen ali não pode levar a janela junto (#194).
+    channel.answer = PermissionStatus.denied;
+    await viewModel().requestScreenRecording();
+    expect(container.read(hubPresenceProvider), isTrue);
+
+    channel.answer = PermissionStatus.granted;
+    await viewModel().requestMicrophone();
+    expect(container.read(hubPresenceProvider), isFalse);
   });
 
   test('permissão negada muda o verbo do botão para os Ajustes', () {

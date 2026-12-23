@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/providers.dart';
 import '../../../../core/system/module_settings_host.dart';
+import '../../../home/presentation/viewmodels/hub_presence_view_model.dart';
 import '../../data/pin_settings_repository.dart';
 import '../../models/clipboard_item_type.dart';
 import '../../models/pin_settings.dart';
@@ -42,9 +43,16 @@ class PinSettingsViewModel extends Notifier<PinSettings> {
 
   /// Liga ou desliga a captura dos prints salvos em arquivo. Ligar é o que
   /// faz o macOS pedir acesso à pasta deles — a vigia começa na janela 0,
-  /// avisada pela ponte do [_update].
-  Future<void> setCaptureScreenshots(bool value) =>
-      _update(state.copyWith(captureScreenshots: value));
+  /// avisada pela ponte do [_update]. O Hub espera a pergunta na tela, com
+  /// prazo: quem a faz é a janela 0, e daqui não se sabe se o acesso já existe.
+  Future<void> setCaptureScreenshots(bool value) {
+    if (value) {
+      ref
+          .read(hubPresenceProvider.notifier)
+          .waitForSystem(atMost: const Duration(seconds: 5));
+    }
+    return _update(state.copyWith(captureScreenshots: value));
+  }
 
   Future<void> setHistoryLimit(int value) =>
       _update(state.copyWith(historyLimit: value));

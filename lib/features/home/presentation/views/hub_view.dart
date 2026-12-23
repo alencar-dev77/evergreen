@@ -28,6 +28,7 @@ import '../viewmodels/hub_detail_view_model.dart';
 import '../viewmodels/app_screen_request.dart';
 import '../viewmodels/app_settings_view_model.dart';
 import '../viewmodels/hub_intro_view_model.dart';
+import '../viewmodels/hub_presence_view_model.dart';
 import '../viewmodels/module_settings_view_model.dart';
 import '../viewmodels/onboarding_view_model.dart';
 import '../viewmodels/updates_view_model.dart';
@@ -97,6 +98,30 @@ class _HubViewState extends ConsumerState<HubView> {
     // de nascer, que é o caso de quem fecha uma reunião e vai ver a gravação.
     unawaited(HubDestination.listen(_goToRequested));
     unawaited(_goToRequested());
+
+    HubWindowChannel.listen(onLeft: _leaveWithApp);
+  }
+
+  @override
+  void dispose() {
+    HubWindowChannel.stopListening();
+    super.dispose();
+  }
+
+  /// O Evergreen saiu da frente: o Hub sai junto, se nada o segura.
+  ///
+  /// Larga o foco antes, como no Esc: é o que guarda o campo em edição e o que
+  /// cancela uma gravação de atalho — que, esquecida numa janela escondida,
+  /// deixaria todos os atalhos globais suspensos. Só se o foco está num nó, e
+  /// não num escopo: largar o escopo do Hub o jogaria para o da rota, acima do
+  /// mapa de atalhos, e a janela voltaria sem Esc.
+  void _leaveWithApp() {
+    if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
+    if (!ref.read(hubPresenceProvider.notifier).canLeave) return;
+
+    final focus = FocusManager.instance.primaryFocus;
+    if (focus is! FocusScopeNode) focus?.unfocus();
+    unawaited(HubWindow.hideSelf());
   }
 
   /// O que acontece quando a abertura animada termina.
@@ -205,6 +230,7 @@ class _HubViewState extends ConsumerState<HubView> {
       return;
     }
 
+    ref.read(hubPresenceProvider.notifier).systemAnswered();
     unawaited(HubWindow.hideSelf());
   }
 
@@ -229,18 +255,24 @@ class _HubViewState extends ConsumerState<HubView> {
       // A abertura fica por cima, e não no lugar do Hub: a tela de baixo monta
       // e resolve o que tem para resolver enquanto a marca está na frente, de
       // modo que a cena não some para revelar um Hub ainda em branco.
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          _hub(),
-          // A apresentação vem antes da abertura animada na pilha porque a
-          // abertura é quem cobre tudo: a marca entra, a marca sai, e o que
-          // estava embaixo dela é a primeira coisa que a pessoa vê.
-          if (ref.watch(updatePresentationProvider)) _update(),
-          if (ref.watch(onboardingViewModelProvider).visible) _onboarding(),
-          if (ref.watch(hubIntroViewModelProvider))
-            HubIntro(onDone: _introDone),
-        ],
+      body: Listener(
+        // Um clique no Hub é a pessoa de volta a ele: a espera por uma
+        // permissão acaba aqui. Ver [HubPresenceViewModel].
+        onPointerDown: (_) =>
+            ref.read(hubPresenceProvider.notifier).systemAnswered(),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            _hub(),
+            // A apresentação vem antes da abertura animada na pilha porque a
+            // abertura é quem cobre tudo: a marca entra, a marca sai, e o que
+            // estava embaixo dela é a primeira coisa que a pessoa vê.
+            if (ref.watch(updatePresentationProvider)) _update(),
+            if (ref.watch(onboardingViewModelProvider).visible) _onboarding(),
+            if (ref.watch(hubIntroViewModelProvider))
+              HubIntro(onDone: _introDone),
+          ],
+        ),
       ),
     );
   }
