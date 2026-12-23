@@ -434,6 +434,15 @@ lista de módulos sonhados) está em
   o cartão de preferência foi desenhado, e uma janela que encolhe é uma tela
   que ninguém desenhou. Tirar `.resizable` não impede a região de leitura de
   crescer a janela pelo `setFrame`.
+- **O Hub sai de cena quando o Evergreen sai da frente** (#194), escondido como
+  no Esc: aberto atrás das outras janelas, era reencontrado depois e voltava
+  para a frente com o mouse passando por cima. Quem decide é o
+  `HubPresenceViewModel`, e ele fica com leitura aberta, diálogo, abertura,
+  apresentação, cartão de versão nova ou permissão em andamento — tela do Hub
+  que **peça uma permissão do macOS** chama `waitForSystem` antes, senão a
+  janela some no meio do pedido. O aviso é nativo (`HubWindowChannel`), e não o
+  `AppLifecycleState`: o engine de um Hub que nasce com o app já ativo se acha
+  inativo e nunca notaria a saída.
 - Espaçamento, tamanho de ícone e **durações** seguem estáticos em
   `app_metrics.dart`, e isso é decisão: o ritmo é do produto, não da pele — um
   app que fica mais lento ao trocar de aparência estaria mentindo sobre o que a

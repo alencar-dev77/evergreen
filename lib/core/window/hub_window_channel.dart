@@ -9,6 +9,18 @@ import 'package:flutter/services.dart';
 abstract final class HubWindowChannel {
   static const _channel = MethodChannel('hub_window');
 
+  /// Escuta o Evergreen sair da frente. Só o engine do Hub é avisado.
+  ///
+  /// [onLeft] só chega com o Hub na tela, e depois de a troca de foco ter
+  /// assentado — ver `leaveObserver`, no lado nativo.
+  static void listen({required VoidCallback onLeft}) {
+    _channel.setMethodCallHandler((call) async {
+      if (call.method == 'onAppLeft') onLeft();
+    });
+  }
+
+  static void stopListening() => _channel.setMethodCallHandler(null);
+
   /// Leva o Hub para a tela onde o cursor está, se ele estiver escondido.
   ///
   /// Chamar antes de exibir a janela. Falhas são engolidas de propósito: uma

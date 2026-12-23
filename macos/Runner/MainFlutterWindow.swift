@@ -128,7 +128,7 @@ class MainFlutterWindow: NSPanel {
     RegisterGeneratedPlugins(registry: controller)
     LaunchAtLoginChannel.register(with: controller.engine.binaryMessenger)
     PreviousAppFocusChannel.register(with: controller.engine.binaryMessenger)
-    HubWindowChannel.register(with: controller.engine.binaryMessenger)
+    HubWindowChannel.register(with: controller.engine.binaryMessenger, isOverlay: isOverlay)
     OverlayWindowChannel.register(with: controller.engine.binaryMessenger)
     PasteboardWatcherChannel.register(with: controller.engine.binaryMessenger)
     SleepAssertionChannel.register(with: controller.engine.binaryMessenger)
@@ -551,8 +551,13 @@ enum HubWindowChannel {
   /// Hub é destruído ao ser fechado.
   private static weak var window: NSWindow?
 
-  static func register(with messenger: FlutterBinaryMessenger) {
+  /// O canal do engine do Hub — é a ele, e não à janela 0, que se avisa que o
+  /// aplicativo saiu da frente. Trocado a cada Hub que nasce.
+  private static var hubChannel: FlutterMethodChannel?
+
+  static func register(with messenger: FlutterBinaryMessenger, isOverlay: Bool) {
     let channel = FlutterMethodChannel(name: channelName, binaryMessenger: messenger)
+    if !isOverlay { hubChannel = channel }
 
     channel.setMethodCallHandler { call, result in
       switch call.method {
@@ -570,6 +575,36 @@ enum HubWindowChannel {
       }
     }
   }
+
+  /// Margem para o macOS terminar uma troca de foco antes de ela contar como
+  /// saída — a mesma do `EgOverlayShell`, e pelo mesmo motivo.
+  private static let leaveGracePeriod: TimeInterval = 0.15
+
+  /// Avisa o Hub quando o Evergreen sai da frente (#194).
+  ///
+  /// Daqui, e não do `AppLifecycleState` do Flutter: o engine do Hub só sabe
+  /// que o aplicativo está ativo se vir a ativação acontecer, e um Hub que
+  /// nasce com o Evergreen já na frente — a primeira abertura, ou logo depois
+  /// do botão vermelho — se acharia inativo e nunca notaria a saída.
+  ///
+  /// O aviso é só isso, um aviso: quem decide se a janela sai é o Dart, que
+  /// sabe o que está aberto nela. O que se resolve aqui é o que só o AppKit
+  /// vê: janela fora da tela e seletor de pasta aberto, que é do próprio Hub.
+  ///
+  /// `static let` para registrar uma vez só, por mais Hubs que nasçam.
+  private static let leaveObserver: NSObjectProtocol =
+    NotificationCenter.default.addObserver(
+      forName: NSApplication.didResignActiveNotification,
+      object: nil,
+      queue: .main
+    ) { _ in
+      DispatchQueue.main.asyncAfter(deadline: .now() + leaveGracePeriod) {
+        guard !NSApp.isActive, NSApp.modalWindow == nil, window?.isVisible == true
+        else { return }
+
+        hubChannel?.invokeMethod("onAppLeft", arguments: nil)
+      }
+    }
 
   /// Quanto a janela já cresceu para caber a região de leitura.
   ///
@@ -713,6 +748,7 @@ enum HubWindowChannel {
     widthDebt = 0
     originDebt = 0
     animatedFrame = nil
+    _ = leaveObserver
     moveToActiveDisplay()
   }
 

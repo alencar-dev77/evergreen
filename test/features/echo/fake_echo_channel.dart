@@ -102,11 +102,14 @@ class FakeEchoChannel implements EchoChannel {
   /// Quais permissões foram pedidas, na ordem — é o que os testes verificam.
   List<String> requested = [];
 
+  /// O que o sistema responde a cada pedido.
+  PermissionStatus answer = PermissionStatus.granted;
+
   @override
   Future<EchoCapabilities> requestMicrophone() async {
     requested.add('microphone');
     capabilitiesValue = EchoCapabilities(
-      microphone: PermissionStatus.granted,
+      microphone: answer,
       screenRecording: capabilitiesValue.screenRecording,
       summaries: capabilitiesValue.summaries,
     );
@@ -118,7 +121,7 @@ class FakeEchoChannel implements EchoChannel {
     requested.add('screenRecording');
     capabilitiesValue = EchoCapabilities(
       microphone: capabilitiesValue.microphone,
-      screenRecording: PermissionStatus.granted,
+      screenRecording: answer,
       summaries: capabilitiesValue.summaries,
     );
     return capabilitiesValue;

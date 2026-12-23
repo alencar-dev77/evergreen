@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/providers.dart';
 import '../../../../core/diagnostics/app_log.dart';
+import '../../../home/presentation/viewmodels/hub_presence_view_model.dart';
 import '../../data/echo_audio_store.dart';
 import '../../data/echo_channel.dart';
 import '../../data/echo_repository.dart';
@@ -124,15 +125,26 @@ class EchoRecorderViewModel extends Notifier<EchoRecorderState> {
     }
   }
 
-  Future<void> requestMicrophone() => _request(_channel.requestMicrophone);
+  Future<void> requestMicrophone() =>
+      _request(_channel.requestMicrophone, (now) => now.microphone);
 
   Future<void> requestScreenRecording() =>
-      _request(_channel.requestScreenRecording);
+      _request(_channel.requestScreenRecording, (now) => now.screenRecording);
 
-  Future<void> _request(Future<EchoCapabilities> Function() ask) async {
+  /// [asked] é a permissão pedida: concedida na hora, não há Ajustes a visitar
+  /// e o Hub volta a sair de cena normalmente. Ver [HubPresenceViewModel].
+  Future<void> _request(
+    Future<EchoCapabilities> Function() ask,
+    PermissionStatus Function(EchoCapabilities now) asked,
+  ) async {
+    final hub = ref.read(hubPresenceProvider.notifier)..waitForSystem();
+
     try {
-      state = state.copyWith(capabilities: await ask(), clearError: true);
+      final now = await ask();
+      if (asked(now).isGranted) hub.systemAnswered();
+      state = state.copyWith(capabilities: now, clearError: true);
     } on EchoException catch (error) {
+      hub.systemAnswered();
       state = state.copyWith(errorMessage: error.message);
     }
   }
