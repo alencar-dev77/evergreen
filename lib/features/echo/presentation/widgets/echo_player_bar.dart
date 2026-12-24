@@ -123,12 +123,40 @@ class EchoScrubber extends StatelessWidget {
   static const _track = 3.0;
   static const _knob = 9.0;
 
+  /// O passo do leitor de tela, o mesmo dos botões e das setas.
+  static final _step = EchoPlaybackViewModel.skip.inMilliseconds;
+
+  /// A posição [offsetMs] adiante (ou atrás), sem sair do áudio.
+  int _moved(int offsetMs) => (positionMs + offsetMs).clamp(0, durationMs);
+
+  /// "12:04 de 45:00".
+  String _spoken(int ms) =>
+      '${EchoPlayerBar.clock(ms)} de ${EchoPlayerBar.clock(durationMs)}';
+
   @override
   Widget build(BuildContext context) {
     final fraction = durationMs <= 0
         ? 0.0
         : (positionMs / durationMs).clamp(0.0, 1.0);
 
+    // Um áudio sem duração não tem para onde ir: sobra só o nome do controle.
+    final canSeek = durationMs > 0;
+
+    return Semantics(
+      container: true,
+      slider: true,
+      enabled: canSeek,
+      label: 'Posição do áudio',
+      value: canSeek ? _spoken(positionMs) : null,
+      increasedValue: canSeek ? _spoken(_moved(_step)) : null,
+      decreasedValue: canSeek ? _spoken(_moved(-_step)) : null,
+      onIncrease: canSeek ? () => onSeek(_moved(_step)) : null,
+      onDecrease: canSeek ? () => onSeek(_moved(-_step)) : null,
+      child: _bar(context, fraction),
+    );
+  }
+
+  Widget _bar(BuildContext context, double fraction) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
@@ -142,6 +170,9 @@ class EchoScrubber extends StatelessWidget {
           cursor: SystemMouseCursors.click,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
+            // O clique do leitor de tela não tem lugar na barra, e viraria um
+            // salto para o começo. Quem o atende são as ações do controle.
+            excludeFromSemantics: true,
             onTapDown: (details) => seekAt(details.localPosition.dx),
             onHorizontalDragUpdate: (details) =>
                 seekAt(details.localPosition.dx),
