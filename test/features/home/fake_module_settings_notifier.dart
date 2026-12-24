@@ -20,6 +20,12 @@ class FakeModuleSettingsNotifier implements ModuleSettingsNotifier {
   Future<void> setSuspended({required bool suspended}) async =>
       suspensions.add(suspended);
 
+  /// Quantas vezes o Hub avisou que apagou reuniões do Echo.
+  int echoMeetingsRemovals = 0;
+
+  @override
+  Future<void> echoMeetingsRemoved() async => echoMeetingsRemovals++;
+
   /// Quantas vezes o histórico do Pin foi apagado pelo Hub.
   int pinHistoryClears = 0;
 

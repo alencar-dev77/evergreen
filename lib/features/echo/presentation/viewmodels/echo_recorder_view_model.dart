@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -39,6 +38,10 @@ class EchoRecorderViewModel extends Notifier<EchoRecorderState> {
   late final DateTime Function() _now;
 
   Timer? _ticker;
+
+  /// O relógio da varredura do áudio. Ver [initialize].
+  Timer? _sweeper;
+  static const _sweepInterval = Duration(hours: 1);
   StreamSubscription<String>? _liveSubscription;
   StreamSubscription<EchoSpectrum>? _levelSubscription;
   DateTime? _startedAt;
@@ -73,6 +76,7 @@ class EchoRecorderViewModel extends Notifier<EchoRecorderState> {
 
     ref.onDispose(() {
       _ticker?.cancel();
+      _sweeper?.cancel();
       _liveSubscription?.cancel();
       _levelSubscription?.cancel();
     });
@@ -88,9 +92,11 @@ class EchoRecorderViewModel extends Notifier<EchoRecorderState> {
     _liveSubscription ??= _channel.onLiveSegment.listen(_onLiveSegment);
     _levelSubscription ??= _channel.onLevels.listen(_onSpectrum);
 
-    // Aqui, e não num relógio de fundo: o Evergreen abre todo dia, e um áudio
-    // que vence às três da tarde pode muito bem sair na abertura seguinte.
-    _sweepAudio();
+    // Na abertura e de hora em hora: o Evergreen fica aberto por semanas, e o
+    // prazo de 14 dias é promessa da `PRIVACY.md`. Vale também com o Echo
+    // desligado — o áudio que ele guardou continua vencendo.
+    sweepAudio();
+    _sweeper ??= Timer.periodic(_sweepInterval, (_) => sweepAudio());
 
     try {
       await _channel.cleanOrphanAudio();
@@ -367,10 +373,6 @@ class EchoRecorderViewModel extends Notifier<EchoRecorderState> {
         await _channel.deleteAudio(files.paths);
       }
 
-      // A limpeza do teto pode ter levado uma reunião antiga, e o áudio dela
-      // ficou sem dono.
-      _sweepAudio();
-
       _startedAt = null;
 
       // Reunião vazia não é sucesso silencioso. Quando dá para dizer o que
@@ -414,6 +416,10 @@ class EchoRecorderViewModel extends Notifier<EchoRecorderState> {
         phase: EchoPhase.failed,
         errorMessage: 'Não foi possível transcrever esta reunião.$_lost',
       );
+    } finally {
+      // A limpeza do teto pode ter levado uma reunião antiga, e um pedido de
+      // varredura feito durante a transcrição foi recusado: os dois saem aqui.
+      sweepAudio();
     }
   }
 
@@ -498,13 +504,22 @@ class EchoRecorderViewModel extends Notifier<EchoRecorderState> {
     return meeting.copyWith(audioFile: fileName);
   }
 
+  /// Tira do disco o áudio que venceu e o de reunião apagada.
+  ///
+  /// Não durante a transcrição: o [_archive] escreve o arquivo antes de ligar
+  /// a reunião a ele, e no meio disso o áudio novo passaria por órfão. Quem
+  /// pediu nesse intervalo é atendido no fim do [stopAndTranscribe].
+  ///
   /// O disco é enfeite aqui também: uma varredura que falha não pode derrubar
   /// a abertura do app nem a reunião que acabou de ser salva.
-  void _sweepAudio() {
+  void sweepAudio() {
+    if (state.phase == EchoPhase.transcribing) return;
+
     try {
       _janitor.sweep(_now());
-    } on FileSystemException {
+    } on Object catch (error, stack) {
       // Tenta de novo na próxima.
+      AppLog.error('echo.sweep', error, stack);
     }
   }
 

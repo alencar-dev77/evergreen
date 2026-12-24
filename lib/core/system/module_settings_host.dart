@@ -22,6 +22,13 @@ abstract interface class ModuleSettingsNotifier {
   /// "os atalhos dele" não tiraria do sistema os que a janela 0 registrou.
   Future<void> setSuspended({required bool suspended});
 
+  /// Reuniões do Echo foram apagadas no banco: tire do disco o áudio delas.
+  ///
+  /// Quem varre é a janela 0, nunca o Hub: ela pode ter acabado de escrever o
+  /// áudio de uma reunião e ainda não o ter ligado à linha, e só ela sabe
+  /// disso.
+  Future<void> echoMeetingsRemoved();
+
   /// O histórico do Pin foi apagado no banco: esqueça também os textos
   /// sigilosos, que só existem na memória da janela 0.
   Future<void> pinHistoryCleared();
@@ -37,6 +44,9 @@ class ChannelModuleSettingsNotifier implements ModuleSettingsNotifier {
   @override
   Future<void> setSuspended({required bool suspended}) =>
       _send('suspend', suspended);
+
+  @override
+  Future<void> echoMeetingsRemoved() => _send('echo_meetings_removed');
 
   @override
   Future<void> pinHistoryCleared() => _send('pin_history_cleared');
@@ -96,6 +106,7 @@ abstract final class ModuleSettingsHost {
   static Future<void> register({
     required Future<void> Function() onReapply,
     required Future<void> Function({required bool suspended}) onSuspendChanged,
+    required void Function() onEchoMeetingsRemoved,
     required void Function() onPinHistoryCleared,
   }) async {
     Future<void> dispatch(String method, Object? arguments) async {
@@ -104,6 +115,8 @@ abstract final class ModuleSettingsHost {
           await onReapply();
         case 'suspend':
           await onSuspendChanged(suspended: arguments! as bool);
+        case 'echo_meetings_removed':
+          onEchoMeetingsRemoved();
         case 'pin_history_cleared':
           onPinHistoryCleared();
         default:
