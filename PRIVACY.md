@@ -1,6 +1,6 @@
 # Política de privacidade
 
-Última atualização: 23 de dezembro de 2026.
+Última atualização: 24 de dezembro de 2026.
 
 O Evergreen é um aplicativo para macOS que roda inteiro no seu Mac. Ele não tem
 conta, servidor, sincronização, anúncio nem telemetria. **Quem o desenvolve não
@@ -42,7 +42,7 @@ E duas coisas passam por `~/Library/Caches/com.alencardev.evergreen/`, sem ficar
 | **Echo** | O resumo e a transcrição que você exportar, em `Exportações/` | Até você apagar o arquivo |
 | **Nest** | Quando você enviou arquivos da prateleira e quantos eram — nunca o nome nem o caminho | As últimas 4 semanas |
 | **Nest** | As pastas favoritas, com o caminho delas | Até você tirar da lista |
-| **Track** | O parágrafo que o modelo local escreve sobre cada dia; o resto ele lê dos outros módulos | Até o dia mudar ou o parágrafo ser refeito |
+| **Track** | O parágrafo que o modelo local escreve sobre cada dia; o resto ele lê dos outros módulos | 14 dias. É refeito se o dia mudar, e sai antes se você apagar a sessão ou a reunião que ele resume |
 | **Aplicativo** | As preferências e o nome que você escolher informar | Até você mudar |
 | **Backup** | Cópias do banco de dados, feitas por você ou automaticamente, e as de segurança feitas antes de restaurar | As 5 mais recentes, mais até 3 de segurança |
 | **Diagnóstico** | Um registro de erros do próprio app | Cerca de 3 MB; os mais antigos saem primeiro |

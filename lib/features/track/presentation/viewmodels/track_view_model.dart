@@ -268,10 +268,17 @@ class TrackViewModel extends Notifier<TrackState> {
     // Só o que deu certo é guardado: "o modelo não estava disponível" é uma
     // condição da máquina naquele instante, não um fato sobre o dia, e guardá-la
     // faria a tela desistir de tentar de novo na próxima abertura.
-    if (paragraph != null) {
+    //
+    // E só se o dia ainda é o mesmo: apagar o histórico enquanto o modelo
+    // escrevia já tirou este parágrafo do cache, e ele não pode voltar.
+    if (paragraph != null && _isCurrent(day.date, signature)) {
       unawaited(_cache.write(day.date, signature, paragraph));
     }
   }
+
+  bool _isCurrent(DateTime date, String signature) => _repository
+      .loadDays(since: date)
+      .any((day) => day.date == date && _signatureOf(day) == signature);
 
   /// A assinatura do dia (`TrackDay.signature`) com o modelo escolhido dentro.
   ///
@@ -331,7 +338,8 @@ class TrackViewModel extends Notifier<TrackState> {
   ///
   /// O que está em memória manda: um resumo sendo escrito agora não pode ser
   /// atropelado pela versão guardada. O cache responde pelo resto — e responde
-  /// `null` sozinho quando o dia mudou desde que aquele texto foi escrito.
+  /// `null` sozinho quando o dia mudou desde que aquele texto foi escrito. Esse
+  /// sai do disco também: ninguém mais vai lê-lo.
   Map<DateTime, TrackSummary> _restored(
     Map<DateTime, TrackSummary> summaries,
     List<TrackDay> days,
@@ -343,7 +351,10 @@ class TrackViewModel extends Notifier<TrackState> {
 
       final signature = _signatureOf(day);
       final paragraph = _cache.read(day.date, signature);
-      if (paragraph == null) continue;
+      if (paragraph == null) {
+        unawaited(_cache.remove(day.date));
+        continue;
+      }
 
       restored[day.date] = TrackSummary.written(
         paragraph.text,

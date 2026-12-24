@@ -11,6 +11,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late TrackSummaryCache cache;
+  late DateTime now;
 
   final terca = DateTime(2026, 8, 18);
 
@@ -18,7 +19,11 @@ void main() {
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
-    cache = TrackSummaryCache(await SharedPreferences.getInstance());
+    now = DateTime(2026, 8, 19, 9);
+    cache = TrackSummaryCache(
+      await SharedPreferences.getInstance(),
+      clock: () => now,
+    );
   });
 
   test(
@@ -43,7 +48,10 @@ void main() {
         'flutter.track.summaries':
             '{"2026-08-18": {"s": "2/50", "t": "Um dia antigo."}}',
       });
-      final old = TrackSummaryCache(await SharedPreferences.getInstance());
+      final old = TrackSummaryCache(
+        await SharedPreferences.getInstance(),
+        clock: () => now,
+      );
 
       expect(old.read(terca, '2/50')?.model, '');
     },
@@ -76,6 +84,48 @@ void main() {
       cache.read(DateTime(2026, 8, TrackSummaryCache.maxDays + 3), 'sig')?.text,
       'dia ${TrackSummaryCache.maxDays + 3}',
     );
+  });
+
+  test('parágrafo vencido some do disco, mesmo sem ninguém ler', () async {
+    final prefs = await SharedPreferences.getInstance();
+    await cache.write(terca, 'sig', p('vence'));
+
+    now = now.add(const Duration(days: 13));
+    await cache.prune();
+    expect(cache.read(terca, 'sig')?.text, 'vence');
+
+    now = now.add(const Duration(days: 1));
+    expect(cache.read(terca, 'sig'), isNull);
+    await cache.prune();
+    expect(prefs.getString('track.summaries'), isNull);
+  });
+
+  test('parágrafo sem data de escrita vence pelo dia que descreve', () async {
+    SharedPreferences.setMockInitialValues({
+      'flutter.track.summaries':
+          '{"2026-08-01": {"s": "a", "t": "velho"},'
+          '"2026-08-18": {"s": "a", "t": "novo"}}',
+    });
+    final prefs = await SharedPreferences.getInstance();
+    await TrackSummaryCache(prefs, clock: () => now).prune();
+
+    final stored = prefs.getString('track.summaries')!;
+    expect(stored, isNot(contains('velho')));
+    expect(stored, contains('novo'));
+  });
+
+  test('tirar um dia deixa os outros, e limpar tira todos', () async {
+    final prefs = await SharedPreferences.getInstance();
+    final segunda = DateTime(2026, 8, 17);
+    await cache.write(terca, 'a', p('terça'));
+    await cache.write(segunda, 'b', p('segunda'));
+
+    await cache.remove(DateTime(2026, 8, 18, 14, 30));
+    expect(prefs.getString('track.summaries'), isNot(contains('terça')));
+    expect(cache.read(segunda, 'b')?.text, 'segunda');
+
+    await cache.clear();
+    expect(prefs.getString('track.summaries'), isNull);
   });
 
   test('plist ilegível é cache vazio, não uma exceção', () async {

@@ -4,6 +4,7 @@ import 'package:evergreen/features/echo/data/echo_repository.dart';
 import 'package:evergreen/features/echo/models/meeting.dart';
 import 'package:evergreen/features/echo/models/transcription_language.dart';
 import 'package:evergreen/features/echo/presentation/viewmodels/echo_library_view_model.dart';
+import 'package:evergreen/features/track/data/track_summarizer.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -35,6 +36,7 @@ void main() {
         echoRepositoryProvider.overrideWithValue(repository),
         exportServiceProvider.overrideWithValue(FakeExportService()),
         moduleSettingsNotifierProvider.overrideWithValue(notifier),
+        clockProvider.overrideWithValue(() => DateTime(2026, 8, 19)),
       ],
     );
   });
@@ -61,6 +63,22 @@ void main() {
 
     expect(repository.loadAll(), isEmpty);
     expect(notifier.echoMeetingsRemovals, 1);
+  });
+
+  test('apagar a reunião tira o parágrafo do dia dela, e só ele', () async {
+    final cache = container.read(trackSummaryCacheProvider);
+    const paragraph = TrackParagraph('Uma reunião.', 'Modelo');
+    await cache.write(DateTime(2026, 8, 18), 's', paragraph);
+    await cache.write(DateTime(2026, 8, 17), 's', paragraph);
+    final meeting = insert();
+    final library = container.read(echoLibraryViewModelProvider.notifier);
+
+    library.delete(meeting.id!);
+    expect(cache.read(DateTime(2026, 8, 18), 's'), isNull);
+    expect(cache.read(DateTime(2026, 8, 17), 's'), isNotNull);
+
+    library.clear();
+    expect(cache.read(DateTime(2026, 8, 17), 's'), isNull);
   });
 
   test('limpar o histórico avisa a janela 0', () {

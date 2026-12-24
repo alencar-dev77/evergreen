@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -86,11 +88,14 @@ class FocusHistoryViewModel extends Notifier<FocusHistoryState> {
     if (id == null) return;
 
     _repository.delete(id);
+    // O parágrafo do Track sobre o dia fala desta sessão.
+    unawaited(ref.read(trackSummaryCacheProvider).remove(session.startedAt));
     refresh();
   }
 
   void clear() {
     _repository.clearAll();
+    unawaited(ref.read(trackSummaryCacheProvider).clear());
     // Sem sessão nenhuma não há o que ler: a seleção vai junto, e quem fecha a
     // região é a tela (só ela conhece o `hubDetailProvider`).
     state = _read();
