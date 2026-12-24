@@ -1440,9 +1440,13 @@ class EvergreenBootstrap {
       final kept = await _container
           .read(echoRecorderViewModelProvider.notifier)
           .finishBeforeQuit();
+      if (kept) return true;
+      // Com o Echo desligado não há painel para dizer o motivo, e ficar aberto
+      // calado pareceria um "Encerrar" quebrado.
+      if (!_isEnabled(OverlayPanel.echo)) return true;
       // A pessoa pode ter fechado o painel durante a espera.
-      if (!kept) unawaited(showOverlay(OverlayPanel.echo));
-      return kept;
+      unawaited(showOverlay(OverlayPanel.echo));
+      return false;
     } finally {
       _quitting = false;
     }
