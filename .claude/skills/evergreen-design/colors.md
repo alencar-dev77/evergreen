@@ -107,8 +107,8 @@ mais "isto está ligado" em lugar nenhum.
 
 **2. Selecionado é elevação, peso e um véu — nesta ordem de importância.** A
 superfície sobe, o texto engrossa (`bodyStrong`) e o accent entra em
-**opacidade baixa**: 16% sobre superfície opaca, 24% sobre o vidro do painel,
-onde o véu responde sozinho porque o `raised` não vale sobre translucidez. O
+**opacidade baixa**: 16%, no Hub e nos painéis. A matriz tem uma variante a 24%
+para o vidro (`EgSurfaces.glassRow`), que nenhuma tela usa hoje. O
 Flutter não tem sombra interna, então a elevação se desenha com luz
 (`rowInnerHairline`).
 
@@ -159,7 +159,7 @@ Sobre o vidro, a escala de neutros não vale: o que passa por trás muda a leitu
 de qualquer cinza opaco, e uma linha selecionada pintada de `raised` some quando
 o painel abre sobre uma janela clara. Ali o hover e o pressionado são **branco
 com alfa** (`glassRow`), que é a única coisa que se comporta igual sobre qualquer
-fundo, e a linha escolhida é o véu de accent a 24%.
+fundo, e a linha escolhida se distingue pelo véu de accent.
 
 Notas de aplicação:
 
@@ -175,7 +175,7 @@ Todo elemento interativo precisa de cor definida para, no mínimo:
 
 - `default` — estado de repouso.
 - `hover` — leve mudança de superfície ou opacidade, nunca mudança de matiz.
-- `active/pressed` — leve escurecimento em relação ao hover: afunda, não acende.
+- `active/pressed` — um degrau além do hover: botão com superfície própria escurece (afunda); linha, cartão, pílula e vidro clareiam.
 - `focus` — anel branco (`focusRing`), ou borda accent no campo de texto, sempre visível quando navegado por teclado.
 - `disabled` — redução de opacidade/contraste, nunca remoção total do elemento (a pessoa precisa entender que a opção existe mas está indisponível agora).
 - `selected` (quando aplicável, como itens de lista/sidebar) — superfície com a cor de destaque em baixa opacidade, não a cor sólida cobrindo toda a linha.
