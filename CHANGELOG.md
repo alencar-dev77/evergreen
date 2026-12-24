@@ -8,6 +8,10 @@ o `./scripts/release` usa as mesmas linhas como notas do GitHub Release.
 
 <!-- novidades: o bump_version escreve abaixo desta linha -->
 
+## 1.10.8 — 24/12/2026
+
+- O parágrafo do Track sai do disco em 14 dias, ou junto com o histórico que ele resume (#233)
+
 ## 1.10.7 — 24/12/2026
 
 - Ajustes internos no fluxo de contribuição do projeto (#232)
