@@ -8,6 +8,10 @@ o `./scripts/release` usa as mesmas linhas como notas do GitHub Release.
 
 <!-- novidades: o bump_version escreve abaixo desta linha -->
 
+## 1.10.20 — 24/12/2026
+
+- Echo: a lista vazia mostra o atalho que você escolheu (#256)
+
 ## 1.10.19 — 24/12/2026
 
 - Echo: a barra de tempo do áudio funciona com o leitor de tela (#255)
