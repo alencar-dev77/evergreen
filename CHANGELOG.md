@@ -8,6 +8,10 @@ o `./scripts/release` usa as mesmas linhas como notas do GitHub Release.
 
 <!-- novidades: o bump_version escreve abaixo desta linha -->
 
+## 1.10.21 — 24/12/2026
+
+- A política de privacidade diz o que o Pin guarda junto de uma imagem copiada (#257)
+
 ## 1.10.20 — 24/12/2026
 
 - Echo: a lista vazia mostra o atalho que você escolheu (#256)
