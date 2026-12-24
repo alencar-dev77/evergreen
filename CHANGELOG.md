@@ -8,6 +8,10 @@ o `./scripts/release` usa as mesmas linhas como notas do GitHub Release.
 
 <!-- novidades: o bump_version escreve abaixo desta linha -->
 
+## 1.10.12 — 24/12/2026
+
+- O Nest recusa mandar uma pasta para dentro dela mesma (#237)
+
 ## 1.10.11 — 24/12/2026
 
 - O Não Perturbe não fica mais ligado ao encerrar ou desinstalar durante o foco (#236)
