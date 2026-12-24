@@ -195,6 +195,9 @@ class EvergreenBootstrap {
       onPinHistoryCleared: () => _container
           .read(pinOverlayViewModelProvider.notifier)
           .forgetSensitive(),
+      onLeafWallReplaced: () => _container
+          .read(leafViewModelProvider.notifier)
+          .resyncReminders(enabled: _modules.isEnabled(EvergreenModule.leaf)),
     );
     await GlobalShortcutService.instance.initialize();
     await _applyModuleSettings();

@@ -254,6 +254,21 @@ class LeafViewModel extends Notifier<LeafState> {
     );
   }
 
+  /// O Hub trocou a parede no banco — esvaziou, ou restaurou um backup.
+  ///
+  /// Os cartões que esta janela conhecia são o único registro do que está
+  /// agendado: no banco eles já não existem. Todos são cancelados, e não só os
+  /// que têm lembrete, porque um que já tocou pode estar no Centro de
+  /// Notificações com o texto apagado. Com o Leaf desligado ([enabled]) nada é
+  /// agendado; religá-lo agenda.
+  Future<void> resyncReminders({required bool enabled}) async {
+    await _notifications.cancel([
+      for (final note in state.notes) LeafNotifications.idOf(note.id),
+    ]);
+    await prepareForOpen();
+    if (enabled) scheduleReminders();
+  }
+
   /// Grava, agenda (ou cancela) e põe na parede o lembrete de [note].
   void _applyReminder(LeafNote note, DateTime? at) {
     _repository.setReminder(note.id, at);

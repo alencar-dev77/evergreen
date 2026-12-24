@@ -730,6 +730,65 @@ void main() {
       viewModelOf(container).scheduleReminders();
       expect(notifications.scheduled['leaf.$id']?.$2, at);
     });
+
+    test('a parede esvaziada pelo Hub cancela cada lembrete', () async {
+      final container = containerFor();
+      fill(container, 2);
+      final ids = [
+        for (final note in stateOf(container).notes) 'leaf.${note.id}',
+      ];
+      for (final slot in [1, 2]) {
+        viewModelOf(container)
+          ..remindSlot(slot)
+          ..setReminder(clock.add(const Duration(minutes: 2)));
+      }
+
+      repository.clearAll();
+      await viewModelOf(container).resyncReminders(enabled: true);
+
+      expect(notifications.cancelled, ids);
+      expect(notifications.scheduled, isEmpty);
+      expect(stateOf(container).notes, isEmpty);
+    });
+
+    test('o backup restaurado troca os lembretes antigos pelos dele', () async {
+      final container = containerFor();
+      fill(container, 1);
+      final old = stateOf(container).noteAt(1)!.id;
+      viewModelOf(container)
+        ..remindSlot(1)
+        ..setReminder(clock.add(const Duration(hours: 1)));
+
+      final at = clock.add(const Duration(hours: 5));
+      repository.clearAll();
+      final restored = repository.create(
+        slot: 1,
+        content: 'do backup',
+        createdAt: clock,
+        remindAt: at,
+      );
+      await viewModelOf(container).resyncReminders(enabled: true);
+
+      expect(notifications.cancelled, ['leaf.$old']);
+      expect(notifications.scheduled.keys, ['leaf.${restored.id}']);
+      expect(notifications.scheduled['leaf.${restored.id}']?.$2, at);
+    });
+
+    test('com o Leaf desligado, restaurar não agenda nada', () async {
+      final container = containerFor();
+      stateOf(container);
+      repository.create(
+        slot: 1,
+        content: 'do backup',
+        createdAt: clock,
+        remindAt: clock.add(const Duration(hours: 5)),
+      );
+
+      await viewModelOf(container).resyncReminders(enabled: false);
+
+      expect(notifications.scheduled, isEmpty);
+      expect(stateOf(container).noteAt(1)?.remindAt, isNotNull);
+    });
   });
 
   group('vidro fosco', () {
