@@ -233,6 +233,22 @@ void main() {
     expect(service.calls, ['on', 'off']);
   });
 
+  testWidgets('o segundo que bate durante a saída não religa', (tester) async {
+    await build();
+    await go(tester, FocusStatus.running);
+    final releasing = viewModel.release();
+    viewModel.follow(session(FocusStatus.running));
+    await releasing;
+    await go(tester, FocusStatus.running);
+
+    expect(service.calls, ['on', 'off']);
+
+    // A atualização falhou e o app ficou: o foco seguinte volta a silenciar.
+    await go(tester, FocusStatus.finished);
+    await go(tester, FocusStatus.running);
+    expect(service.calls, ['on', 'off', 'on']);
+  });
+
   testWidgets('na abertura, desfaz o que uma queda deixou', (tester) async {
     await build();
     await viewModel.recover();
