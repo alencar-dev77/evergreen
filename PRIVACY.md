@@ -32,6 +32,7 @@ E duas coisas passam por `~/Library/Caches/com.alencardev.evergreen/`, sem ficar
 | Módulo | O que guarda | Por quanto tempo |
 |---|---|---|
 | **Pin** | O que você copia (texto e imagem), com a data e o tipo | Os 200 itens mais recentes (ajustável); os fixados ficam até você tirar |
+| **Pin** | Junto da imagem copiada: o nome e o caminho do arquivo, quando você copia um arquivo, ou o endereço de origem, quando o navegador o informa | Enquanto a imagem estiver no Pin |
 | **Pin** | Com "Guardar prints" ligado, uma cópia de cada print salvo em arquivo, com o nome e o caminho dele | Como os outros itens do Pin; apagar o print original não apaga a cópia |
 | **Focus** | As sessões de foco: início, duração e o que você escreveu sobre elas | As últimas 4 semanas |
 | **Focus** | Se foi ele que ligou o Não Perturbe do Mac, para desligar só o que ligou | Até o Não Perturbe ser desligado |
