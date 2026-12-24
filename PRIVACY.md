@@ -38,13 +38,14 @@ E duas coisas passam por `~/Library/Caches/com.alencardev.evergreen/`, sem ficar
 | **Leaf** | As anotações da parede, no máximo nove | Até você apagar |
 | **Awake** | Quando a trava foi ligada e por quanto tempo | As últimas 4 semanas |
 | **Echo** | A transcrição, o resumo e o título de cada reunião | As 100 mais recentes (ajustável); as marcadas com estrela ficam |
-| **Echo** | O áudio da reunião | 14 dias, ou menos se a reunião sair antes; a estrela guarda |
+| **Echo** | O áudio da reunião | 14 dias, ou menos se a reunião sair antes; a estrela guarda. Uma cópia de segurança pode segurá-lo até os 14 dias (veja Backup) |
 | **Echo** | O resumo e a transcrição que você exportar, em `Exportações/` | Até você apagar o arquivo |
 | **Nest** | Quando você enviou arquivos da prateleira e quantos eram — nunca o nome nem o caminho | As últimas 4 semanas |
 | **Nest** | As pastas favoritas, com o caminho delas | Até você tirar da lista |
 | **Track** | O parágrafo que o modelo local escreve sobre cada dia; o resto ele lê dos outros módulos | 14 dias. É refeito se o dia mudar, e sai antes se você apagar a sessão ou a reunião que ele resume |
 | **Aplicativo** | As preferências e o nome que você escolher informar | Até você mudar |
 | **Backup** | Cópias do banco de dados, feitas por você ou automaticamente, e as de segurança feitas antes de restaurar | As 5 mais recentes, mais até 3 de segurança |
+| **Backup** | As imagens do Pin e os áudios do Echo que uma cópia de segurança cita, mesmo depois de apagados no app, para dar para voltar a ela | Enquanto a cópia de segurança existir; o áudio, no máximo 14 dias, salvo se a reunião tinha estrela |
 | **Diagnóstico** | Um registro de erros do próprio app | Cerca de 3 MB; os mais antigos saem primeiro |
 
 **O Pin guarda tudo o que passa pela área de transferência, inclusive uma senha
@@ -125,6 +126,9 @@ deles é responsabilidade de quem grava.
 - O Pin, o Focus, o Leaf e o Echo têm como apagar o próprio histórico, na tela
   de cada um. O registro do Awake e o do Nest se apagam sozinhos depois de 4
   semanas: eles só contam quando e quanto, para o Track.
+- Apagar um histórico não mexe nos backups já feitos, nem nas imagens e nos
+  áudios que uma cópia de segurança cita. Para tirá-los, apague os arquivos da
+  pasta `Backups/`: as imagens e os áudios saem em até seis horas.
 - **Configurações → Aplicativo → Desinstalar o Evergreen** apaga os dados, as
   preferências, as permissões e o próprio app. Arrastar só o app para o Lixo
   deixa os dados no disco.

@@ -21,6 +21,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqlite3/sqlite3.dart';
 
+import '../home/backup_fixture.dart';
 import 'fake_pin_image_store.dart';
 
 /// Um PNG de verdade, de 1×1 — o menor que decodifica.
@@ -273,6 +274,9 @@ void main() {
             SqliteClipboardRepository(db),
           ),
           pinImageStoreProvider.overrideWithValue(imageStore ?? store),
+          backupServiceProvider.overrideWithValue(
+            temporaryBackupService(database: db),
+          ),
         ],
       );
       addTearDown(container.dispose);

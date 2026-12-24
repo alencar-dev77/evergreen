@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:screen_retriever/screen_retriever.dart';
 
+import '../core/diagnostics/app_log.dart';
 import '../core/design/themes/evergreen_tokens.dart';
 import '../core/system/global_shortcut_service.dart';
 import '../core/system/global_shortcut_slot.dart';
@@ -308,10 +309,22 @@ class EvergreenBootstrap {
       _runScheduledBackup();
       // O prazo dos parágrafos do Track vale com o Hub fechado também.
       unawaited(_container.read(trackSummaryCacheProvider).prune());
+      _sweepPinImages();
     }
 
     check();
     _backupTimer = Timer.periodic(const Duration(hours: 6), (_) => check());
+  }
+
+  /// As imagens que só uma cópia "antes de restaurar" segurava saem com ela,
+  /// que pode ter sido apagada no Finder, sem ninguém avisar.
+  void _sweepPinImages() {
+    try {
+      _container.read(pinImageJanitorProvider).sweep();
+    } on Object catch (error, stack) {
+      // Tenta de novo na próxima.
+      AppLog.error('pin.sweep', error, stack);
+    }
   }
 
   void _runScheduledBackup() {
