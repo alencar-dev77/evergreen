@@ -18,10 +18,10 @@ import 'eg_surface.dart';
 /// se abre por atalho, a barra lateral é o mapa do teclado — e o mapa não pode
 /// depender de a pessoa abrir cada tela para descobrir a tecla dela.
 ///
-/// Selecionado é a superfície `raised` com a linha de luz no topo, mais o peso
-/// do nome. Não há mais aresta verde à esquerda: o verde da linha virou a
-/// bolinha, que quer dizer "ligado" — que é uma informação, e não uma
-/// decoração.
+/// Selecionado é a linha de luz no topo, o peso do nome e o véu de accent
+/// (`EgSurfaces.sidebarItem`). Não há mais aresta verde à esquerda: o verde
+/// cheio da linha é a bolinha, que quer dizer "ligado" — que é uma informação,
+/// e não uma decoração.
 class EgNavTile extends StatelessWidget {
   const EgNavTile({
     super.key,

@@ -11,7 +11,8 @@
 >   janela 0, e o Hub é outro engine.
 >
 > **Decidido na execução:** as pílulas de filtro ficam abaixo da busca, não ao
-> lado; e o Focus no Hub é só leitura, sem "Pausar" nem "Encerrar sessão".
+> lado; o Focus no Hub é só leitura, sem "Pausar" nem "Encerrar sessão"; e o
+> selecionado leva também um véu de accent a 16%, além de elevação e peso.
 
 ---
 

@@ -41,7 +41,7 @@ class EgElevations {
   final Color? panelInnerHairline;
 
   /// A mesma linha, no topo de uma linha selecionada ou de uma faixa de
-  /// estado. É o que faz "selecionado" ser lido como elevação em vez de cor —
+  /// estado. É o que faz "selecionado" ser lido como elevação, e não só cor —
   /// o Flutter não tem sombra interna, então a elevação se desenha com luz.
   final Color? rowInnerHairline;
 

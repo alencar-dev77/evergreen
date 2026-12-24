@@ -4,9 +4,8 @@ import 'package:flutter/widgets.dart';
 ///
 /// Um papel não é uma cor: é **o que aquela cor significa**. `raised` não é
 /// "cinza um pouco mais claro", é "esta superfície está acima da que está
-/// atrás dela" — e é por isso que o mesmo valor pode servir a uma linha
-/// selecionada e a uma faixa de estado sem que nenhuma das duas saiba da
-/// outra.
+/// atrás dela" — e é por isso que o mesmo valor pode servir a uma faixa de
+/// estado e ao hover de uma pílula sem que nenhum dos dois saiba do outro.
 ///
 /// A regra que sustenta a lista: **os degraus de neutro têm de se ver**. A
 /// paleta anterior amontoava cinco papéis entre `#0B` e `#2E`, e o olho não
@@ -14,8 +13,9 @@ import 'package:flutter/widgets.dart';
 /// luminância entre si.
 ///
 /// A outra regra é sobre o verde: **`accent` tem dois papéis e só dois** —
-/// ligado e ação primária. Seleção, foco e rótulo selecionado deixaram de ser
-/// verdes de propósito; quando tudo se destaca, nada se destaca.
+/// ligado e ação primária. Foco e rótulo selecionado deixaram de ser verdes de
+/// propósito; quando tudo se destaca, nada se destaca. A linha escolhida leva
+/// só um véu dele, em opacidade baixa (`EgSurfaces.row`).
 @immutable
 class EgPalette {
   const EgPalette({
@@ -70,8 +70,7 @@ class EgPalette {
   /// O topo do degradê de uma superfície destacada (o bloco-instrumento).
   final Color surfaceTop;
 
-  /// **Acima** da superfície: linha selecionada, faixa de estado, hover de
-  /// pílula. É o papel que substituiu o verde a 14% da seleção antiga.
+  /// **Acima** da superfície: faixa de estado, hover de pílula.
   final Color raised;
 
   /// Botão secundário, campo, keycap — o material de um controle em repouso.
@@ -106,9 +105,9 @@ class EgPalette {
   /// O vidro do painel flutuante — translúcido, para o blur atravessar.
   final Color glassPanel;
 
-  /// Linha selecionada **dentro do vidro**. Sobre translucidez a escala de
+  /// Hover e pressionado **dentro do vidro**. Sobre translucidez a escala de
   /// neutros não vale: o que está atrás muda a leitura de qualquer cinza
-  /// opaco, então ali a seleção é branco com alfa.
+  /// opaco, então ali a interação é branco com alfa.
   final Color glassRow;
 
   /// Controle dentro do vidro, pela mesma razão de [glassRow].
