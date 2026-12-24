@@ -8,6 +8,10 @@ o `./scripts/release` usa as mesmas linhas como notas do GitHub Release.
 
 <!-- novidades: o bump_version escreve abaixo desta linha -->
 
+## 1.10.9 — 24/12/2026
+
+- Encerrar o Evergreen durante uma reunião do Echo guarda a reunião antes de fechar (#234)
+
 ## 1.10.8 — 24/12/2026
 
 - O parágrafo do Track sai do disco em 14 dias, ou junto com o histórico que ele resume (#233)
