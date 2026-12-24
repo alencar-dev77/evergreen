@@ -8,6 +8,10 @@ o `./scripts/release` usa as mesmas linhas como notas do GitHub Release.
 
 <!-- novidades: o bump_version escreve abaixo desta linha -->
 
+## 1.10.19 — 24/12/2026
+
+- Echo: a barra de tempo do áudio funciona com o leitor de tela (#255)
+
 ## 1.10.18 — 24/12/2026
 
 - O leitor de tela diz o tempo de cada dia nas barras da semana (#254)
