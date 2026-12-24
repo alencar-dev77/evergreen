@@ -8,6 +8,10 @@ o `./scripts/release` usa as mesmas linhas como notas do GitHub Release.
 
 <!-- novidades: o bump_version escreve abaixo desta linha -->
 
+## 1.10.4 — 24/12/2026
+
+- Apagar uma reunião do Echo tira o áudio do disco na hora, e o áudio vence em 14 dias mesmo com o app aberto (#229)
+
 ## 1.10.3 — 23/12/2026
 
 - Ajustes internos na documentação (#228)
