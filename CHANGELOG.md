@@ -8,6 +8,10 @@ o `./scripts/release` usa as mesmas linhas como notas do GitHub Release.
 
 <!-- novidades: o bump_version escreve abaixo desta linha -->
 
+## 1.10.18 — 24/12/2026
+
+- O leitor de tela diz o tempo de cada dia nas barras da semana (#254)
+
 ## 1.10.17 — 24/12/2026
 
 - Leaf: o leitor de tela diz o lembrete do cartão e o horário (#253)
