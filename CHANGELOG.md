@@ -8,6 +8,10 @@ o `./scripts/release` usa as mesmas linhas como notas do GitHub Release.
 
 <!-- novidades: o bump_version escreve abaixo desta linha -->
 
+## 1.10.11 — 24/12/2026
+
+- O Não Perturbe não fica mais ligado ao encerrar ou desinstalar durante o foco (#236)
+
 ## 1.10.10 — 24/12/2026
 
 - Voltar atrás depois de restaurar um backup traz também as imagens do Pin e os áudios do Echo (#235)
