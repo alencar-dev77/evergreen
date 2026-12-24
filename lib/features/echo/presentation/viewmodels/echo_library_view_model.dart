@@ -447,7 +447,12 @@ class EchoLibraryViewModel extends Notifier<EchoLibraryState> {
 
   /// Apaga a reunião, e o áudio dela sai junto: quem varre é a janela 0.
   void delete(int id) {
+    final startedAt = _repository.findById(id)?.startedAt;
     _repository.delete(id);
+    // O parágrafo do Track sobre o dia fala desta reunião.
+    if (startedAt != null) {
+      unawaited(ref.read(trackSummaryCacheProvider).remove(startedAt));
+    }
     unawaited(ref.read(moduleSettingsNotifierProvider).echoMeetingsRemoved());
 
     final meetings = _repository.loadAll();
@@ -466,6 +471,7 @@ class EchoLibraryViewModel extends Notifier<EchoLibraryState> {
   /// Apaga tudo o que não está guardado, e o áudio junto, como no [delete].
   void clear() {
     _repository.clearAll();
+    unawaited(ref.read(trackSummaryCacheProvider).clear());
     unawaited(ref.read(moduleSettingsNotifierProvider).echoMeetingsRemoved());
     refresh();
   }

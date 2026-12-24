@@ -304,11 +304,14 @@ class EvergreenBootstrap {
   /// captura do Pin: a janela de preferências passa a maior parte do tempo
   /// fechada, e um backup que só rodasse com ela aberta não seria automático.
   void _scheduleBackups() {
-    _runScheduledBackup();
-    _backupTimer = Timer.periodic(
-      const Duration(hours: 6),
-      (_) => _runScheduledBackup(),
-    );
+    void check() {
+      _runScheduledBackup();
+      // O prazo dos parágrafos do Track vale com o Hub fechado também.
+      unawaited(_container.read(trackSummaryCacheProvider).prune());
+    }
+
+    check();
+    _backupTimer = Timer.periodic(const Duration(hours: 6), (_) => check());
   }
 
   void _runScheduledBackup() {

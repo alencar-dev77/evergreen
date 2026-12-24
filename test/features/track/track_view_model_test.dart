@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:evergreen/app/providers.dart';
 import 'package:evergreen/features/echo/data/echo_channel.dart';
 import 'package:evergreen/features/track/models/track_day.dart';
@@ -193,6 +195,36 @@ void main() {
     await Future<void>.delayed(Duration.zero);
 
     expect(second.read(trackViewModelProvider).selectedSummary.text, 'resumo');
+  });
+
+  test(
+    'histórico apagado enquanto o modelo escreve não volta ao disco',
+    () async {
+      channel.summaryGate = Completer<void>();
+      final container = containerWith();
+      container.read(trackViewModelProvider.notifier).select(day(0));
+      await Future<void>.delayed(Duration.zero);
+
+      repository.days = [];
+      channel.summaryGate!.complete();
+      await Future<void>.delayed(Duration.zero);
+
+      expect(channel.summarizedTexts, hasLength(1));
+      expect(prefs.getString('track.summaries'), isNull);
+    },
+  );
+
+  test('o parágrafo de um dia que mudou sai do disco', () async {
+    final first = containerWith();
+    first.read(trackViewModelProvider.notifier).select(day(0));
+    await Future<void>.delayed(Duration.zero);
+    expect(prefs.getString('track.summaries'), isNotNull);
+    first.dispose();
+
+    repository.days = [withFocus(0, 55)];
+    containerWith().read(trackViewModelProvider);
+
+    expect(prefs.getString('track.summaries'), isNull);
   });
 
   test('o parágrafo é descartado quando o dia muda por baixo dele', () async {

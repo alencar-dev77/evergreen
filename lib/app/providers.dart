@@ -448,7 +448,10 @@ final trackSummarizerProvider = Provider<TrackSummarizer>(
 
 /// O parágrafo já escrito de cada dia, no plist — ver [TrackSummaryCache].
 final trackSummaryCacheProvider = Provider<TrackSummaryCache>(
-  (ref) => TrackSummaryCache(ref.watch(sharedPreferencesProvider)),
+  (ref) => TrackSummaryCache(
+    ref.watch(sharedPreferencesProvider),
+    clock: ref.watch(clockProvider),
+  ),
 );
 
 /// As notificações locais — ver `NotificationChannel.swift`.

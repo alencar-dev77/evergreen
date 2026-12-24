@@ -781,7 +781,9 @@ lista de módulos sonhados) está em
 - O parágrafo que o modelo local escreve sobre um dia é **cache, não dado**: ele
   vive no plist (`TrackSummaryCache`), com assinatura do dia, e não no banco.
   Não entra no backup porque se refaz sozinho — e é o que
-  mantém o Track sem tabela própria mesmo guardando alguma coisa.
+  mantém o Track sem tabela própria mesmo guardando alguma coisa. Vence em 14
+  dias (`prune`, na janela 0), e quem apaga uma sessão ou uma reunião tira o
+  parágrafo do dia dela junto (`remove`, `clear`).
 - Módulo que usa o modelo local trata a resposta dele como **enfeite**: abaixo
   do macOS 26, sem Apple Intelligence ou com o servidor do LM Studio desligado o
   modelo responde `unsupported_os`, e a tela precisa ficar inteira sem o texto —
