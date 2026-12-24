@@ -8,6 +8,10 @@ o `./scripts/release` usa as mesmas linhas como notas do GitHub Release.
 
 <!-- novidades: o bump_version escreve abaixo desta linha -->
 
+## 1.10.24 — 24/12/2026
+
+- Ajustes internos na documentação de design, em dia com as telas de hoje (#260)
+
 ## 1.10.23 — 24/12/2026
 
 - Ajustes internos na documentação: como o item selecionado é destacado (#259)
