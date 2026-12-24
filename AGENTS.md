@@ -461,7 +461,9 @@ lista de módulos sonhados) está em
   inativo e nunca notaria a saída.
 - **`⌘Q` esconde o Hub e nunca encerra o Evergreen** (#196): a troca é no item
   do `MainMenu.xib`, não um veto em `applicationShouldTerminate`, que seguraria
-  também o desligar do Mac e o Sparkle.
+  também o desligar do Mac e o Sparkle. Quem encerra é o item do menu da
+  barra, e com uma reunião do Echo em curso ele espera ela ser guardada (#206,
+  `finishBeforeQuit`).
 - Espaçamento, tamanho de ícone e **durações** seguem estáticos em
   `app_metrics.dart`, e isso é decisão: o ritmo é do produto, não da pele — um
   app que fica mais lento ao trocar de aparência estaria mentindo sobre o que a

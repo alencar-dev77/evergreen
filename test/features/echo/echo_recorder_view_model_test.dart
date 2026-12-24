@@ -173,6 +173,65 @@ void main() {
     expect(state().phase, EchoPhase.done);
   });
 
+  group('encerrar o app', () {
+    test('sem reunião em curso, pode fechar na hora', () async {
+      expect(await viewModel().finishBeforeQuit(), isTrue);
+      expect(state().phase, EchoPhase.idle);
+    });
+
+    test('gravando, para, transcreve e guarda antes de fechar', () async {
+      channel.transcribeGate = Completer<void>();
+      await viewModel().start();
+
+      var answered = false;
+      final closing = viewModel().finishBeforeQuit().then((canQuit) {
+        answered = true;
+        return canQuit;
+      });
+      await Future<void>.delayed(Duration.zero);
+      expect(answered, isFalse);
+      expect(state().phase, EchoPhase.transcribing);
+      expect(state().isQuitting, isTrue);
+
+      channel.transcribeGate!.complete();
+      expect(await closing, isTrue);
+      expect(SqliteEchoRepository(db).loadAll(), hasLength(1));
+      expect(state().isQuitting, isFalse);
+    });
+
+    test('transcrevendo, espera a transcrição que já corria', () async {
+      channel.transcribeGate = Completer<void>();
+      await viewModel().start();
+      final stopping = viewModel().stopAndTranscribe();
+      await Future<void>.delayed(Duration.zero);
+
+      final closing = viewModel().finishBeforeQuit();
+      channel.transcribeGate!.complete();
+
+      expect(await closing, isTrue);
+      expect(SqliteEchoRepository(db).loadAll(), hasLength(1));
+      await stopping;
+    });
+
+    test('a reunião que não saiu segura o app aberto', () async {
+      await viewModel().start();
+      channel.transcribeThrows = StateError('disco cheio');
+
+      expect(await viewModel().finishBeforeQuit(), isFalse);
+      expect(state().phase, EchoPhase.failed);
+
+      // O painel que abre em seguida mostra o motivo; o de depois recomeça.
+      await viewModel().prepareForOpen();
+      expect(state().errorMessage, isNotNull);
+
+      // O motivo já foi dito: pedir de novo fecha.
+      expect(await viewModel().finishBeforeQuit(), isTrue);
+
+      await viewModel().prepareForOpen();
+      expect(state().phase, EchoPhase.idle);
+    });
+  });
+
   test('gravar duas vezes antes da resposta pede uma gravação só', () async {
     channel.startGate = Completer<void>();
 

@@ -1407,6 +1407,34 @@ class EvergreenBootstrap {
     await HubWindow.instance.open();
   }
 
+  /// Com uma reunião do Echo gravando ou transcrevendo, encerrar espera ela ser
+  /// guardada, com o andamento no painel. `false` é não fechar: a reunião não
+  /// saiu e o painel diz por quê, ou um pedido anterior já está esperando.
+  Future<bool> _keepMeeting() async {
+    final echo = _container.read(echoRecorderViewModelProvider);
+    if (!echo.isRecording && !echo.isBusy) return true;
+
+    if (_quitting && _quitWait.elapsed >= _quitPatience) return true;
+
+    unawaited(showOverlay(OverlayPanel.echo));
+    if (_quitting) return false;
+
+    _quitting = true;
+    _quitWait
+      ..reset()
+      ..start();
+    try {
+      final kept = await _container
+          .read(echoRecorderViewModelProvider.notifier)
+          .finishBeforeQuit();
+      // A pessoa pode ter fechado o painel durante a espera.
+      if (!kept) unawaited(showOverlay(OverlayPanel.echo));
+      return kept;
+    } finally {
+      _quitting = false;
+    }
+  }
+
   /// O que fechar o app não pode perder — no "Encerrar" e antes de o Sparkle
   /// fechá-lo para instalar uma versão nova.
   Future<void> _keepWhatQuittingKeeps() async {
@@ -1420,7 +1448,17 @@ class EvergreenBootstrap {
     await _container.read(focusDoNotDisturbProvider.notifier).release();
   }
 
+  /// O "Encerrar" já foi pedido e espera a reunião do Echo.
+  bool _quitting = false;
+  final _quitWait = Stopwatch();
+
+  /// Passado isto, a transcrição não vai responder, e um segundo "Encerrar"
+  /// fecha assim mesmo: sem a saída, só forçando pelo sistema.
+  static const _quitPatience = Duration(minutes: 10);
+
   Future<void> _quit() async {
+    if (!await _keepMeeting()) return;
+
     _backupTimer?.cancel();
     _weekTimer?.cancel();
     _suspensionGuard?.cancel();

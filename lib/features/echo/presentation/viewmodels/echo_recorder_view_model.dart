@@ -65,6 +65,13 @@ class EchoRecorderViewModel extends Notifier<EchoRecorderState> {
   /// módulo já desligado.
   Completer<void>? _starting;
 
+  /// O [stopAndTranscribe] em curso, para o encerrar esperar uma transcrição
+  /// que já tinha começado.
+  Completer<void>? _finishing;
+
+  /// A reunião não saiu durante o encerrar, e o painel ainda vai dizer por quê.
+  bool _failureUnseen = false;
+
   @override
   EchoRecorderState build() {
     _channel = ref.watch(echoChannelProvider);
@@ -111,6 +118,12 @@ class EchoRecorderViewModel extends Notifier<EchoRecorderState> {
   /// última vez, e o painel não pode oferecer gravar o que o sistema recusa.
   Future<void> prepareForOpen() async {
     if (state.isRecording || state.isBusy) return;
+
+    // Quem está abrindo o painel é o encerrar que falhou, para mostrar isto.
+    if (_failureUnseen) {
+      _failureUnseen = false;
+      return;
+    }
 
     // Uma reunião já encerrada não pode continuar ocupando o painel: quem
     // aperta `⌘⇧E` de novo está pedindo a próxima gravação, não relendo o
@@ -305,6 +318,7 @@ class EchoRecorderViewModel extends Notifier<EchoRecorderState> {
     _ticker = null;
 
     state = state.copyWith(phase: EchoPhase.transcribing);
+    final finishing = _finishing = Completer<void>();
 
     final settings = _settings.load();
     RecordingFiles? files;
@@ -418,7 +432,31 @@ class EchoRecorderViewModel extends Notifier<EchoRecorderState> {
       // A limpeza do teto pode ter levado uma reunião antiga, e um pedido de
       // varredura feito durante a transcrição foi recusado: os dois saem aqui.
       sweepAudio();
+      _finishing = null;
+      finishing.complete();
     }
+  }
+
+  /// O app vai fechar: para o que estiver gravando, transcreve e guarda, e só
+  /// então responde (#206). Fechar antes perderia a reunião — a abertura
+  /// seguinte apaga as faixas cruas.
+  ///
+  /// `false` quando a reunião não saiu: quem fecha fica aberto, senão o motivo
+  /// que o painel mostra iria embora junto com ele.
+  Future<bool> finishBeforeQuit() async {
+    if (!state.isRecording && !state.isBusy) return true;
+
+    state = state.copyWith(isQuitting: true);
+    try {
+      await stopAndTranscribe();
+      await _finishing?.future;
+    } finally {
+      state = state.copyWith(isQuitting: false);
+    }
+
+    final kept = state.phase != EchoPhase.failed || state.lastMeeting != null;
+    _failureUnseen = !kept;
+    return kept;
   }
 
   /// Apaga as faixas cruas de uma gravação que falhou.
