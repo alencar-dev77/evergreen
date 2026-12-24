@@ -32,7 +32,7 @@ abstract interface class DoNotDisturbService {
   /// abertura do app. Sem nada nosso ligado, não faz nada.
   Future<DoNotDisturbResult> turnOff();
 
-  /// Se a pessoa clicou em outro app enquanto a última das duas corria: o
+  /// Se a pessoa foi para outro app enquanto a última das duas corria: o
   /// painel que perdeu o teclado nesse meio não deve tomá-lo de volta.
   Future<bool> clickedAway();
 }

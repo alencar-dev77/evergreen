@@ -61,42 +61,77 @@ enum DoNotDisturbChannel {
         return
       }
 
-      watchClicks()
+      watchLeaving()
       queue.async {
         let answer = work()
         DispatchQueue.main.async {
-          stopWatchingClicks()
+          stopWatchingLeaving()
           result(answer)
         }
       }
     }
   }
 
-  /// Houve um clique em outro app durante a última operação. Só na principal.
+  /// A pessoa foi para outro app durante a última operação, com um clique ou pelo
+  /// teclado (`⌘Tab`). Só na principal.
   ///
   /// É o que separa os dois jeitos de o painel perder o teclado: a Central de
   /// Controle o tomou, e ele volta; ou a pessoa foi trabalhar, e devolvê-lo ao
   /// painel a interromperia no meio da digitação.
   private static var clickedAway = false
   private static var clickMonitor: Any?
+  private static var activationObserver: NSObjectProtocol?
   private static var operations = 0
 
-  private static func watchClicks() {
+  private static func watchLeaving() {
     operations += 1
-    guard clickMonitor == nil else { return }
+    guard operations == 1 else { return }
     clickedAway = false
     // O monitor global só vê cliques em **outros** apps, não pede permissão, e
     // acionar um controle pela Acessibilidade não é um clique.
     clickMonitor = NSEvent.addGlobalMonitorForEvents(
       matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]
     ) { _ in clickedAway = true }
+
+    // Trocar de app pelo teclado não é clique. O app que estava na frente
+    // voltando, quando a Central de Controle fecha, não conta. Com ela ou o Hub
+    // na frente no começo, ele ainda não é conhecido: é o primeiro a voltar.
+    var front = NSWorkspace.shared.frontmostApplication.flatMap {
+      isOurDoing($0) ? nil : $0.processIdentifier
+    }
+    activationObserver = NSWorkspace.shared.notificationCenter.addObserver(
+      forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
+    ) { notification in
+      guard
+        let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey]
+          as? NSRunningApplication,
+        !isOurDoing(app)
+      else { return }
+
+      if front == nil { front = app.processIdentifier }
+      if app.processIdentifier != front { clickedAway = true }
+    }
   }
 
-  private static func stopWatchingClicks() {
+  /// A Central de Controle, que nós abrimos, ou o próprio Evergreen.
+  private static func isOurDoing(_ app: NSRunningApplication) -> Bool {
+    app == NSRunningApplication.current || menuBarHosts.contains(app.bundleIdentifier ?? "")
+  }
+
+  /// Um painel foi aberto com o teclado: quem tinha saído voltou.
+  static func panelOpened() {
+    clickedAway = false
+  }
+
+  private static func stopWatchingLeaving() {
     operations -= 1
-    guard operations == 0, let monitor = clickMonitor else { return }
-    NSEvent.removeMonitor(monitor)
+    guard operations == 0 else { return }
+    if let monitor = clickMonitor { NSEvent.removeMonitor(monitor) }
+    if let observer = activationObserver {
+      NSWorkspace.shared.notificationCenter.removeObserver(observer)
+    }
     clickMonitor = nil
+    activationObserver = nil
   }
 
   private static var isOwned: Bool {
