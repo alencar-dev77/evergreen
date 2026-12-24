@@ -445,8 +445,10 @@ class EchoLibraryViewModel extends Notifier<EchoLibraryState> {
     _refreshSearch();
   }
 
+  /// Apaga a reunião, e o áudio dela sai junto: quem varre é a janela 0.
   void delete(int id) {
     _repository.delete(id);
+    unawaited(ref.read(moduleSettingsNotifierProvider).echoMeetingsRemoved());
 
     final meetings = _repository.loadAll();
     final stillThere = meetings.any(
@@ -461,10 +463,10 @@ class EchoLibraryViewModel extends Notifier<EchoLibraryState> {
     _refreshSearch();
   }
 
-  /// Apaga tudo o que não está guardado. O áudio sai na varredura seguinte do
-  /// `EchoAudioJanitor`, como em qualquer outro jeito de apagar a reunião.
+  /// Apaga tudo o que não está guardado, e o áudio junto, como no [delete].
   void clear() {
     _repository.clearAll();
+    unawaited(ref.read(moduleSettingsNotifierProvider).echoMeetingsRemoved());
     refresh();
   }
 

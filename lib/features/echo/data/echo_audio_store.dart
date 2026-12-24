@@ -63,8 +63,8 @@ class LocalEchoAudioStore implements EchoAudioStore {
 /// Uma regra só, que cobre todos os jeitos de uma reunião perder o áudio:
 /// **arquivo que nenhuma linha quer é lixo**. Apagar a reunião, a limpeza do
 /// teto de reuniões e o "Limpar histórico" só apagam a linha — o arquivo dela
-/// vira órfão e sai na varredura seguinte. Ninguém precisa lembrar de apagar o
-/// áudio em cada um desses caminhos.
+/// vira órfão e sai na varredura. Ela roda na janela 0: na abertura, de hora em
+/// hora, no fim de cada gravação e quando o Hub avisa que apagou reuniões.
 ///
 /// O caminho inverso também é tratado: uma linha que aponta para um arquivo
 /// que não existe (restauração de backup, que traz o banco e não o áudio) é

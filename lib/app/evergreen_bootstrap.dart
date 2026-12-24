@@ -192,6 +192,8 @@ class EvergreenBootstrap {
     await ModuleSettingsHost.register(
       onReapply: _applyModuleSettings,
       onSuspendChanged: _setShortcutsSuspended,
+      onEchoMeetingsRemoved: () =>
+          _container.read(echoRecorderViewModelProvider.notifier).sweepAudio(),
       onPinHistoryCleared: () => _container
           .read(pinOverlayViewModelProvider.notifier)
           .forgetSensitive(),

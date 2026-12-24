@@ -250,8 +250,9 @@ lista de módulos sonhados) está em
   pasta `Reuniões` do aplicativo (`EchoAudioStore`), ou até a reunião sair pelo
   teto — o que vier primeiro; a estrela guarda os dois. Fora do banco e, por
   isso, **fora do backup**. Quem tira do disco é uma varredura só
-  (`EchoAudioJanitor`): arquivo que nenhuma linha quer é lixo, então apagar a
-  reunião por qualquer caminho não precisa lembrar do áudio. O player é
+  (`EchoAudioJanitor`): arquivo que nenhuma linha quer é lixo. Ela roda só na
+  janela 0 — na abertura, de hora em hora, no fim da gravação e quando o Hub
+  avisa que apagou reuniões —, e nunca durante a transcrição. O player é
   `AVAudioPlayer` num canal próprio (`EchoPlayerChannel.swift`), um por engine:
   fechar o Hub para o áudio. A transcrição guarda o relógio de cada palavra
   (`MeetingWord`): tudo o que já foi dito fica aceso, cumulativo, até a palavra

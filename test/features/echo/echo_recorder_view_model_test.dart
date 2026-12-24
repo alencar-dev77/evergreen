@@ -612,6 +612,70 @@ void main() {
       },
     );
 
+    test('apagada com o app aberto, a reunião leva o áudio na hora', () async {
+      channel.onArchive = (destination) =>
+          audio.files.add(destination.split('/').last);
+      await viewModel().start();
+      await viewModel().stopAndTranscribe();
+      expect(audio.files, hasLength(1));
+
+      SqliteEchoRepository(db).delete(state().lastMeeting!.id!);
+      viewModel().sweepAudio();
+
+      expect(audio.files, isEmpty);
+    });
+
+    test('varrer durante a transcrição espera ela acabar', () async {
+      audio.files.add('orfa.m4a');
+      channel.onArchive = (destination) {
+        audio.files.add(destination.split('/').last);
+        // O arquivo já existe e a linha ainda não aponta para ele.
+        viewModel().sweepAudio();
+      };
+
+      await viewModel().start();
+      await viewModel().stopAndTranscribe();
+
+      expect(audio.files, {state().lastMeeting!.audioFile});
+    });
+
+    test('o áudio vence com o app aberto', () {
+      var now = DateTime(2026, 8, 5, 10);
+      final timed = ProviderContainer(
+        overrides: [
+          echoChannelProvider.overrideWithValue(channel),
+          sharedPreferencesProvider.overrideWithValue(preferences),
+          echoAudioStoreProvider.overrideWithValue(audio),
+          echoRepositoryProvider.overrideWithValue(SqliteEchoRepository(db)),
+          clockProvider.overrideWithValue(() => now),
+        ],
+      );
+      addTearDown(timed.dispose);
+      channel.onArchive = (destination) =>
+          audio.files.add(destination.split('/').last);
+
+      fakeAsync((async) {
+        final recorder = timed.read(echoRecorderViewModelProvider.notifier);
+        unawaited(recorder.initialize());
+        unawaited(recorder.start());
+        async.flushMicrotasks();
+        unawaited(recorder.stopAndTranscribe());
+        async.flushMicrotasks();
+        expect(audio.files, hasLength(1));
+
+        now = DateTime(2026, 8, 18, 23);
+        async.elapse(const Duration(hours: 1));
+        expect(audio.files, hasLength(1));
+
+        now = DateTime(2026, 8, 19, 1);
+        async.elapse(const Duration(hours: 1));
+        expect(audio.files, isEmpty);
+        expect(SqliteEchoRepository(db).loadAll(), hasLength(1));
+
+        timed.dispose();
+      });
+    });
+
     test('a cópia que falha não derruba a reunião', () async {
       channel.failArchive = true;
 
