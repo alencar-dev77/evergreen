@@ -234,6 +234,27 @@ void main() {
       await viewModel().prepareForOpen();
       expect(state().phase, EchoPhase.idle);
     });
+
+    test(
+      'a reunião que saiu vazia segura o app aberto, e diz por quê',
+      () async {
+        channel
+          ..segments = const []
+          ..stopped = const RecordingFiles(
+            micPath: '/tmp/mic.caf',
+            systemPath: '/tmp/system.caf',
+            durationMs: 60000,
+          );
+        await viewModel().start();
+
+        expect(await viewModel().finishBeforeQuit(), isFalse);
+        await viewModel().prepareForOpen();
+        expect(state().errorMessage, contains('Nenhuma das faixas gravou som'));
+
+        // O motivo já foi dito: pedir de novo fecha.
+        expect(await viewModel().finishBeforeQuit(), isTrue);
+      },
+    );
   });
 
   test('gravar duas vezes antes da resposta pede uma gravação só', () async {

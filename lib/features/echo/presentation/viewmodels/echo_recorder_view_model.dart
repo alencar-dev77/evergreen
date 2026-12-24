@@ -441,8 +441,8 @@ class EchoRecorderViewModel extends Notifier<EchoRecorderState> {
   /// então responde (#206). Fechar antes perderia a reunião — a abertura
   /// seguinte apaga as faixas cruas.
   ///
-  /// `false` quando a reunião não saiu: quem fecha fica aberto, senão o motivo
-  /// que o painel mostra iria embora junto com ele.
+  /// `false` quando a reunião não saiu ou saiu vazia: quem fecha fica aberto,
+  /// senão o motivo que o painel mostra iria embora junto com ele.
   Future<bool> finishBeforeQuit() async {
     if (!state.isRecording && !state.isBusy) return true;
 
@@ -454,7 +454,8 @@ class EchoRecorderViewModel extends Notifier<EchoRecorderState> {
       state = state.copyWith(isQuitting: false);
     }
 
-    final kept = state.phase != EchoPhase.failed || state.lastMeeting != null;
+    // A vazia também é guardada, e é com a fase em falha que ela diz por quê.
+    final kept = state.phase != EchoPhase.failed;
     _failureUnseen = !kept;
     return kept;
   }
