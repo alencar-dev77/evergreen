@@ -4,6 +4,8 @@ import 'package:evergreen/features/echo/models/meeting_search.dart';
 import 'package:evergreen/features/echo/models/meeting_segment.dart';
 import 'package:evergreen/features/echo/models/transcription_language.dart';
 import 'package:evergreen/features/echo/presentation/widgets/echo_search_results.dart';
+import 'package:evergreen/features/leaf/models/leaf_note.dart';
+import 'package:evergreen/features/leaf/presentation/widgets/leaf_note_card.dart';
 import 'package:evergreen/features/pin/models/clipboard_item.dart';
 import 'package:evergreen/features/pin/models/pin_quick_shortcut.dart';
 import 'package:evergreen/features/nest/models/nest_item.dart';
@@ -256,6 +258,81 @@ void main() {
       );
 
       handle.dispose();
+    });
+
+    group('o cartão do Leaf', () {
+      final now = DateTime(2026, 12, 24, 10);
+
+      Future<void> pumpCard(
+        WidgetTester tester, {
+        DateTime? remindAt,
+        bool isHidden = false,
+      }) => pump(
+        tester,
+        LeafNoteCard(
+          note: LeafNote(
+            id: 1,
+            slot: 3,
+            content: 'ligar para o banco',
+            createdAt: DateTime(2026, 12, 24, 9),
+            remindAt: remindAt,
+            isHidden: isHidden,
+          ),
+          isSelected: false,
+          isCopied: false,
+          onTap: () {},
+          onDelete: () {},
+          onRemind: () {},
+          onToggleHidden: () {},
+          now: now,
+        ),
+      );
+
+      testWidgets('diz o lembrete e o horário', (tester) async {
+        final handle = tester.ensureSemantics();
+        await pumpCard(tester, remindAt: DateTime(2026, 12, 25, 9));
+
+        expect(
+          tester.getSemantics(find.byType(LeafNoteCard)),
+          isSemantics(
+            label: 'Vaga 3, ligar para o banco, lembrete amanhã 09:00',
+          ),
+        );
+
+        handle.dispose();
+      });
+
+      testWidgets('oculto, diz o lembrete e não o texto', (tester) async {
+        final handle = tester.ensureSemantics();
+        await pumpCard(
+          tester,
+          remindAt: DateTime(2026, 12, 24, 15, 30),
+          isHidden: true,
+        );
+
+        expect(
+          tester.getSemantics(find.byType(LeafNoteCard)),
+          isSemantics(label: 'Vaga 3, oculta, lembrete 15:30'),
+        );
+
+        handle.dispose();
+      });
+
+      testWidgets('sem lembrete, ou com um que já tocou, não fala dele', (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+
+        for (final remindAt in [null, DateTime(2026, 12, 24, 9, 30)]) {
+          await pumpCard(tester, remindAt: remindAt);
+          expect(
+            tester.getSemantics(find.byType(LeafNoteCard)),
+            isSemantics(label: 'Vaga 3, ligar para o banco'),
+          );
+        }
+
+        handle.dispose();
+      });
     });
 
     testWidgets('o atalho é falado por extenso, não pelos símbolos', (

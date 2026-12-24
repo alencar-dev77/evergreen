@@ -86,7 +86,11 @@ class LeafNoteCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final reminder = note.reminderAfter(now ?? DateTime.now());
+    final moment = now ?? DateTime.now();
+    final reminder = note.reminderAfter(moment);
+    final reminderLabel = reminder == null
+        ? null
+        : LeafReminder.label(reminder, moment);
 
     return EgHoverable(
       onTap: onTap,
@@ -95,9 +99,13 @@ class LeafNoteCard extends StatelessWidget {
       // lido cru sai como um algarismo sem assunto.
       // O cartão sob o vidro também não é lido em voz alta: o leitor de tela
       // é outra forma de a tela mostrar o texto.
-      semanticLabel: note.isHidden
-          ? 'Vaga ${note.slot}, oculta'
-          : 'Vaga ${note.slot}, ${note.content}',
+      // O lembrete entra na frase porque ela substitui o que a etiqueta dele,
+      // no pé do cartão, diria.
+      semanticLabel: [
+        'Vaga ${note.slot}',
+        note.isHidden ? 'oculta' : note.content,
+        if (reminderLabel != null) 'lembrete $reminderLabel',
+      ].join(', '),
       selected: isSelected ? true : null,
       builder: (context, state) {
         return _LeafCardSurface(
@@ -144,14 +152,8 @@ class LeafNoteCard extends StatelessWidget {
                   // O lembrete marcado mora no pé, ao lado da idade: as duas
                   // são o que o cartão diz sobre o tempo — de quando é e para
                   // quando é.
-                  if (reminder != null)
-                    _ReminderTag(
-                      label: LeafReminder.label(
-                        reminder,
-                        now ?? DateTime.now(),
-                      ),
-                      onTap: onRemind,
-                    ),
+                  if (reminderLabel != null)
+                    _ReminderTag(label: reminderLabel, onTap: onRemind),
                 ],
               ),
             ],
