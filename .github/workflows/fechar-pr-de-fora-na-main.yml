@@ -13,8 +13,8 @@ name: PR de fora não vai para a main
 # dezembro de 2026. O `schedule` roda com o token do próprio repositório e não
 # toca em código de PR nenhuma — só o `gh` com o número dela. O custo é a PR
 # ficar aberta até a volta seguinte, o que para um aviso de "abriu no lugar
-# errado" não importa. Como todo `schedule`, roda o arquivo que está na `main`:
-# passa a valer depois da promoção que o trouxer.
+# errado" não importa. Como todo `schedule`, roda o arquivo que está na branch
+# padrão (`validation`): vale assim que entra nela.
 on:
   schedule:
     - cron: '17 * * * *'

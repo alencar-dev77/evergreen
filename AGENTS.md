@@ -26,7 +26,7 @@ PR de fork) e chama o `bump_version` sem argumento, que descobre as PRs
 mergeadas desde o último bump, a label e os títulos. Por ser `push`, o arquivo
 que vale é o da `validation`. PR de fork que mire a `main` é fechada com aviso
 pelo `fechar-pr-de-fora-na-main.yml`, de hora em hora (`schedule`, que roda o
-arquivo da `main`), porque o GitHub não deixa travar a base de uma PR.
+arquivo da branch padrão, a `validation`), porque o GitHub não deixa travar a base de uma PR.
 
 **A [PRIVACY.md](PRIVACY.md) é uma promessa, e muda antes do código.** Ela diz
 o que cada módulo guarda, onde, por quanto tempo, e o que sai do app (o
@@ -995,6 +995,12 @@ UI e microcopy em português (pt-BR).
 O caminho: **a feature entra na `validation`,
 a `validation` é promovida para a `main`.** Cada PR passa por um portão só, e
 os dois portões perguntam coisas diferentes.
+
+**A `validation` é a branch padrão do repositório.** O GitHub só obedece ao
+`Closes #<n>` em PR para a branch padrão: com ela na `main`, a PR de feature
+não aparecia na issue, e a issue não fechava no merge. Por isso toda PR de
+feature leva o `Closes #<n>` no corpo, e a de promoção escolhe a base `main` à
+mão (`gh pr create --base main`).
 
 - **Feature → `validation`.** É onde a label `bump:patch|minor|major` é exigida
   (`require-bump-label.yml`) e, no merge, onde o **semver** sobe e a tag é
