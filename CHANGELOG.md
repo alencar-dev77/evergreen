@@ -8,6 +8,10 @@ o `./scripts/release` usa as mesmas linhas como notas do GitHub Release.
 
 <!-- novidades: o bump_version escreve abaixo desta linha -->
 
+## 1.10.10 — 24/12/2026
+
+- Voltar atrás depois de restaurar um backup traz também as imagens do Pin e os áudios do Echo (#235)
+
 ## 1.10.9 — 24/12/2026
 
 - Encerrar o Evergreen durante uma reunião do Echo guarda a reunião antes de fechar (#234)
