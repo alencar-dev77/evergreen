@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../core/design/app_metrics.dart';
 import '../../core/design/eg_tokens.dart';
+import '../utils/duration_format.dart';
 
 /// Uma faixa de barras, uma por dia, com o rótulo do dia embaixo.
 ///
@@ -63,11 +64,18 @@ class EgDayBars extends StatelessWidget {
         for (var day = 0; day < labels.length; day++) ...[
           if (day > 0) const SizedBox(width: barGap),
           Expanded(
-            child: _Bar(
-              label: labels[day],
-              total: values[day],
-              longest: longest,
-              isHighlighted: day == highlight,
+            // O tempo só existe na altura da barra: sem a frase, o leitor de
+            // tela diria sete siglas e nenhum valor.
+            child: Semantics(
+              container: true,
+              label: '${labels[day]}, ${DurationFormat.compact(values[day])}',
+              excludeSemantics: true,
+              child: _Bar(
+                label: labels[day],
+                total: values[day],
+                longest: longest,
+                isHighlighted: day == highlight,
+              ),
             ),
           ),
         ],
