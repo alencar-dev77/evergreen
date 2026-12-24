@@ -646,9 +646,8 @@ sob a busca. → resolve **1** (quadrado), **3** (sem material), **7** (sombra),
 
 **Tokens** (`lib/core/design/`)
 - `EgPalette`: +10 papéis novos, −6 removidos, ~20 valores recalibrados. Todo
-  campo é `required` → nasce nos dois arquivos de tema ao mesmo tempo; o tema
-  `apple` recebe os mesmos papéis com valores próprios (ou é apagado, se a flag
-  `themes` continuar desligada — **recomendação: apagar**, é dívida morta).
+  campo é `required`. O tema `apple`, que teria de receber os mesmos papéis,
+  foi apagado.
 - `EgTypeScale`: +`display`, +`title`, +`footnote`, +`keycap`, +`timerSmall`;
   `overline` passa a SF Mono; `screenTitle` sai.
 - `EgShapes`: +`radiusWindow`, +`radiusStage`, +`radiusChip`; adoção de
@@ -694,9 +693,9 @@ sob a busca. → resolve **1** (quadrado), **3** (sem material), **7** (sombra),
 - `QLThumbnail` (já existente) passa a alimentar o cartão de topo da pilha —
   antes era só um glifo genérico.
 
-**Feature flags:** `themes` continua desligada (e o tema `apple` deve ser
-apagado). `intro` e `onboarding` seguem desligadas — nenhuma decisão deste
-documento depende delas.
+**Feature flags:** `intro` e `onboarding` estão ligadas, e nenhuma decisão deste
+documento depende delas. A `themes` saiu junto com o tema `apple`
+([THEMING.md](THEMING.md)).
 
 ---
 
