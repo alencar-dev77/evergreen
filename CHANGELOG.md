@@ -8,6 +8,10 @@ o `./scripts/release` usa as mesmas linhas como notas do GitHub Release.
 
 <!-- novidades: o bump_version escreve abaixo desta linha -->
 
+## 1.10.16 — 24/12/2026
+
+- Focus: trocar de app com ⌘Tab ao iniciar o foco não perde mais o teclado (#251)
+
 ## 1.10.15 — 24/12/2026
 
 - Echo: encerrar o app com uma reunião sem som agora mostra o motivo (#250)
