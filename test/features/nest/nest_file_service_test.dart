@@ -36,6 +36,65 @@ void main() {
     return (await service.inspect(p.join(origin.path, name)))!;
   }
 
+  group('pasta para dentro dela mesma', () {
+    late Directory folder;
+    late Directory inner;
+    late NestItem item;
+
+    setUp(() async {
+      folder = Directory(p.join(origin.path, 'projeto'))..createSync();
+      inner = Directory(p.join(folder.path, 'cópias'))..createSync();
+      File(p.join(folder.path, 'nota.txt')).writeAsStringSync('conteúdo');
+      item = (await service.inspect(folder.path))!;
+    });
+
+    Future<void> expectRefused(String path, NestTransferMode mode) async {
+      final before = folder.listSync(recursive: true).length;
+
+      final transfer = await service.send(
+        items: [item],
+        destination: NestDestination(path: path),
+        mode: mode,
+      );
+
+      expect(transfer.fileCount, 0);
+      expect(
+        transfer.failures.single.reason,
+        'o destino fica dentro dela mesma',
+      );
+      expect(folder.listSync(recursive: true), hasLength(before));
+    }
+
+    test('é recusada, copiando ou movendo, e nada é criado', () async {
+      for (final mode in NestTransferMode.values) {
+        await expectRefused(folder.path, mode);
+        await expectRefused(inner.path, mode);
+      }
+    });
+
+    test('é recusada também por um atalho', () async {
+      final link = Link(p.join(root.path, 'atalho'))..createSync(inner.path);
+
+      await expectRefused(link.path, NestTransferMode.copy);
+    });
+
+    test('a pasta vizinha de nome parecido continua valendo', () async {
+      final sibling = Directory(p.join(origin.path, 'projeto 2'))..createSync();
+
+      final transfer = await service.send(
+        items: [item],
+        destination: NestDestination(path: sibling.path),
+        mode: NestTransferMode.copy,
+      );
+
+      expect(transfer.fileCount, 1);
+      expect(
+        File(p.join(sibling.path, 'projeto', 'nota.txt')).existsSync(),
+        isTrue,
+      );
+    });
+  });
+
   group('inspect', () {
     test('devolve nulo quando não há nada no caminho', () async {
       expect(await service.inspect(p.join(origin.path, 'fantasma')), isNull);

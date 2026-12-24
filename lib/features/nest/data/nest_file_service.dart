@@ -175,6 +175,10 @@ class LocalNestFileService implements NestFileService {
       throw const _NestFileError('não está mais no lugar');
     }
 
+    if (item.isDirectory && await _isInside(folder.path, item.path)) {
+      throw const _NestFileError('o destino fica dentro dela mesma');
+    }
+
     final target = await _freeNameIn(folder.path, p.basename(item.path));
 
     if (mode == NestTransferMode.move) {
@@ -184,6 +188,25 @@ class LocalNestFileService implements NestFileService {
     }
 
     return target;
+  }
+
+  /// [folder] é a pasta [source], ou fica em algum nível dentro dela?
+  ///
+  /// Copiar assim não termina: a cópia lista a origem já com a cópia dentro, e
+  /// desce até o caminho não caber mais. Pergunta ao sistema, subindo pasta por
+  /// pasta, e não compara texto: o disco do Mac ignora maiúscula, e um atalho
+  /// leva ao mesmo lugar por outro caminho.
+  Future<bool> _isInside(String folder, String source) async {
+    final origin = await Directory(source).resolveSymbolicLinks();
+    var current = await Directory(folder).resolveSymbolicLinks();
+
+    while (true) {
+      if (await FileSystemEntity.identical(current, origin)) return true;
+
+      final parent = p.dirname(current);
+      if (parent == current) return false;
+      current = parent;
+    }
   }
 
   Future<void> _move(
