@@ -2,6 +2,7 @@ import 'package:evergreen/app/providers.dart';
 import 'package:evergreen/core/app_info.dart';
 import 'package:evergreen/core/storage/backup_service.dart';
 import 'package:evergreen/core/storage/disk_usage_service.dart';
+import 'package:evergreen/core/system/do_not_disturb_service.dart';
 import 'package:evergreen/core/system/uninstall_service.dart';
 import 'package:evergreen/core/system/update_service.dart';
 import 'package:evergreen/core/window/hub_destination.dart';
@@ -657,6 +658,38 @@ void main() {
       expect(doNotDisturb.calls, [
         'off',
       ], reason: 'sem o app, ninguém mais desligaria o que o Focus ligou');
+    });
+
+    testWidgets('com o Não Perturbe preso, avisa antes de desinstalar', (
+      tester,
+    ) async {
+      doNotDisturb.offResult = DoNotDisturbResult.accessibility;
+      await openAppSettings(tester);
+
+      Future<void> uninstallAndConfirm() async {
+        await tester.tap(find.text('Desinstalar').last);
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.descendant(
+            of: find.byType(EgConfirmDialog),
+            matching: find.text('Desinstalar'),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await uninstallAndConfirm();
+      expect(find.text('O Não Perturbe continua ligado'), findsOneWidget);
+      expect(uninstall.calls, 0);
+
+      await tester.tap(find.text('Cancelar'));
+      await tester.pumpAndSettle();
+      expect(uninstall.calls, 0);
+
+      await uninstallAndConfirm();
+      await tester.tap(find.text('Desinstalar assim mesmo'));
+      await tester.pumpAndSettle();
+      expect(uninstall.calls, 1);
     });
 
     testWidgets('o menu da barra cai na tela do aplicativo com a pergunta', (

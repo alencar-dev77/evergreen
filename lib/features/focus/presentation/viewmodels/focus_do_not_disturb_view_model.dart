@@ -84,6 +84,13 @@ class FocusDoNotDisturbViewModel extends Notifier<FocusDoNotDisturbState> {
 
   int _failedAttempts = 0;
 
+  /// O app vai fechar. O cronômetro ainda bate enquanto a saída acontece, e
+  /// esses segundos não podem religar o que se desligou.
+  ///
+  /// Vale até a sessão mudar de verdade: uma atualização que falha não fecha o
+  /// app, e o foco seguinte volta a silenciar o Mac.
+  bool _isReleased = false;
+
   bool _isStale = false;
   Future<void>? _running;
   Timer? _retry;
@@ -111,6 +118,7 @@ class FocusDoNotDisturbViewModel extends Notifier<FocusDoNotDisturbState> {
         previous?.phase == session.phase) {
       return;
     }
+    _isReleased = false;
     _reconcile();
   }
 
@@ -126,7 +134,7 @@ class FocusDoNotDisturbViewModel extends Notifier<FocusDoNotDisturbState> {
 
   /// O app vai fechar: desliga, sem segurar a saída por mais que [patience].
   Future<void> release() {
-    _session = null;
+    _isReleased = true;
     _reconcile();
     return settled();
   }
@@ -209,7 +217,10 @@ class FocusDoNotDisturbViewModel extends Notifier<FocusDoNotDisturbState> {
   /// O Mac deveria estar em silêncio agora?
   Future<bool> _wanted() async {
     final session = _session;
-    if (session == null || !session.isActive || !session.phase.isFocus) {
+    if (_isReleased ||
+        session == null ||
+        !session.isActive ||
+        !session.phase.isFocus) {
       return false;
     }
 
