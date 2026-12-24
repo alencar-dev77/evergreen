@@ -8,6 +8,10 @@ o `./scripts/release` usa as mesmas linhas como notas do GitHub Release.
 
 <!-- novidades: o bump_version escreve abaixo desta linha -->
 
+## 1.10.13 — 24/12/2026
+
+- Restaurar recusa um arquivo que não é backup do Evergreen, sem mexer nos dados (#238)
+
 ## 1.10.12 — 24/12/2026
 
 - O Nest recusa mandar uma pasta para dentro dela mesma (#237)
