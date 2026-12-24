@@ -41,7 +41,7 @@ canto contínuo, e o verde com dois papéis só.
 
 - Texto principal sobre fundo: mínimo AA (4.5:1), mas prefira ativamente superar isso com folga — apps nativos premium tendem a ficar mais próximos de AAA (7:1) no texto de leitura primária, porque são usados por longas sessões.
 - Texto secundário/metadados pode ficar mais perto do mínimo AA, mas nunca abaixo de 3:1 mesmo para texto grande.
-- Nunca use opacidade para simular texto secundário sobre superfícies que variam (light/dark, hover) sem testar o contraste real resultante — opacidade sobre superfícies dinâmicas pode cair abaixo do mínimo aceitável sem que pareça, "no design estático".
+- Nunca use opacidade para simular texto secundário sobre superfícies que variam (hover, vidro) sem testar o contraste real resultante — opacidade sobre superfícies dinâmicas pode cair abaixo do mínimo aceitável sem que pareça, "no design estático".
 - Bordas e divisores existem para orientar, não para se destacar — geralmente ficam propositalmente **abaixo** do contraste mínimo de texto (são decoração estrutural, não conteúdo), mas ainda devem ser perceptíveis o suficiente para cumprir sua função de separação.
 
 ## Iluminação e profundidade
@@ -60,18 +60,18 @@ O fundo das janelas do Evergreen **não** é uma cor chapada ("preto blocado"). 
 1. **Vinheta vertical** — gradiente do topo (levíssima elevação, com um toque quase imperceptível de verde) para a base (um degrau mais escuro). Variação de luminância na casa de 3–4%, nunca lida conscientemente como "gradiente".
 2. **Brilho verde difuso** — um gradiente radial de accent em opacidade muito baixa (~3,5%), ancorado acima do topo da janela, com falloff largo. Simula o "blur por cima" / luz difusa **sem** `BackdropFilter`, então pode ficar permanente na tela sem custo de render.
 
-Implementação: tokens em `app_colors.dart` (`backgroundTop`, `backgroundDeep`, `surfaceTop`), gradientes compostos em `app_gradients.dart`, aplicados via `EgBackground` (janelas) e pelo parâmetro `gradient` do `EgPanel` (overlay do Pin). Sidebars podem ficar levemente translúcidas (sólido com alpha sobre o gradiente, sem blur) para o brilho atravessar e unificar as regiões.
+Implementação: cores em `themes/evergreen_tokens.dart` (`canvas`, `canvasDeep`), gradientes compostos em `tokens/eg_gradients.dart` (`windowBackground` e `windowGlow`), aplicados pelo `EgBackground`. O painel flutuante é vidro: `EgPanel(vibrant: true)`, com o `panelVibrancy`. A sidebar é levemente translúcida (`sidebarTint`, sem blur) para o brilho atravessar e unificar as regiões.
 
-## Papéis reais implementados (`app_colors.dart`)
+## Papéis reais implementados (`evergreen_tokens.dart`)
 
-Os papéis abstratos acima já têm nome e valor no produto. Use o token, nunca um hex — o único arquivo do repositório autorizado a escrever `Color(0x...)` é o `app_colors.dart`.
+Os papéis abstratos acima já têm nome e valor no produto. Use o token, nunca um hex — literal de cor mora em `lib/core/design/themes/evergreen_tokens.dart`, e o contrato dos papéis em `tokens/eg_palette.dart`.
 
 | Papel | Token | Valor | Onde aparece |
 |---|---|---|---|
 | Fundo de janela | `canvas` → `canvasDeep` | `#0F1315` → `#08090A` | o degradê da janela; a luz entra por cima |
 | Cartão de seção | `surface` | `#191E20` | `EgSettingsCard`, superfície que carrega conteúdo |
 | Topo de bloco | `surfaceTop` | `#1D2325` | hover de linha, topo do bloco-instrumento |
-| **Elevado** | `raised` | `#212729` | **linha selecionada**, faixa de estado, hover de pílula |
+| **Elevado** | `raised` | `#212729` | faixa de estado, hover de pílula |
 | Controle | `control` | `#272E31` | botão secundário, campo, keycap |
 | Hover de controle | `hover` | `#2E3639` | |
 | Pressionado | `pressed` | `#1D2325` | **mais escuro que o repouso** — afunda, não acende |
@@ -80,7 +80,7 @@ Os papéis abstratos acima já têm nome e valor no produto. Use o token, nunca 
 | Luz | `edgeLight` | branco a 14% | hairline interna no topo de painel e de pílula |
 | Véu da barra lateral | `sidebarTint` | branco a 2,6% | chapado, por custo — ver abaixo |
 | Vidro | `glassPanel` | `#161B1D` a 66% | painel flutuante, sob blur 40 + saturação 165% |
-| Linha no vidro | `glassRow` | branco a 10% | seleção **dentro** do painel flutuante |
+| Linha no vidro | `glassRow` | branco a 10% | hover e pressionado **dentro** do painel flutuante |
 | Controle no vidro | `glassControl` | branco a 9% | |
 | **Accent** | `accent` | `#22C55E` | **ligado, ou ação primária. Mais nada.** |
 | Accent claro | `accentLight` | `#6EE7A0` | rótulo e glifo sobre fundo escuro — nunca fundo |
@@ -100,15 +100,15 @@ Os papéis abstratos acima já têm nome e valor no produto. Use o token, nunca 
 > linha viraria um mosaico. Fora de lista — dentro de um texto que se lê —,
 > o grifo é o fundo `findMark`, neutro.
 
-**1. O verde tem dois papéis, e só dois: ligado e ação primária.** Seleção,
-foco, rótulo selecionado e aresta deixaram de ser verdes de propósito. Quando
+**1. O verde tem dois papéis, e só dois: ligado e ação primária.** Foco,
+rótulo selecionado e aresta deixaram de ser verdes de propósito. Quando
 tudo se destaca, nada se destaca — e o accent gasto em seis lugares não dizia
 mais "isto está ligado" em lugar nenhum.
 
 **2. Selecionado é elevação, peso e um véu — nesta ordem de importância.** A
 superfície sobe, o texto engrossa (`bodyStrong`) e o accent entra em
-**opacidade baixa**: 16% sobre superfície opaca, 24% sobre o vidro do painel,
-onde o véu responde sozinho porque o `raised` não vale sobre translucidez. O
+**opacidade baixa**: 16%, no Hub e nos painéis. A matriz tem uma variante a 24%
+para o vidro (`EgSurfaces.glassRow`), que nenhuma tela usa hoje. O
 Flutter não tem sombra interna, então a elevação se desenha com luz
 (`rowInnerHairline`).
 
@@ -157,13 +157,14 @@ o mesmo degrau, porque separação de superfície é fundo, luz e contorno junto
 
 Sobre o vidro, a escala de neutros não vale: o que passa por trás muda a leitura
 de qualquer cinza opaco, e uma linha selecionada pintada de `raised` some quando
-o painel abre sobre uma janela clara. Ali a seleção é **branco com alfa**
-(`glassRow`), que é a única coisa que se comporta igual sobre qualquer fundo.
+o painel abre sobre uma janela clara. Ali o hover e o pressionado são **branco
+com alfa** (`glassRow`), que é a única coisa que se comporta igual sobre qualquer
+fundo, e a linha escolhida se distingue pelo véu de accent.
 
 Notas de aplicação:
 
 - **Selecionado e hover nunca são a mesma cor.** Selecionado é um degrau acima do hover; se empatam, passar o mouse numa linha vizinha a faz parecer a escolhida. Prendido por teste em `eg_surface_style_test.dart`.
-- **`focusRing` é sombra, não borda** (`AppShadows.focusRing`): assim o componente não muda de tamanho ao receber foco. Isso exige fundo opaco sob o anel — um componente transparente em repouso (botão de ícone, item de sidebar) adota a superfície de hover ao ganhar foco.
+- **`focusRing` é sombra, não borda** (`context.eg.elevations.focusRing`): assim o componente não muda de tamanho ao receber foco. Isso exige fundo opaco sob o anel — um componente transparente em repouso (botão de ícone, item de sidebar) adota a superfície de hover ao ganhar foco.
 - **`textSelection`** é o accent a 25%: ali o realce precisa sobreviver ao texto desenhado por cima.
 - **A resolução desses estados é uma só, e mora em `EgSurfaceStyle`** (`lib/shared/widgets/eg_surface.dart`). A tabela de precedência está em `components.md`; nenhum widget deve reimplementá-la.
 - **Exceção registrada — `EgToggle`:** o switch usa trilho **verde chapado** quando ligado, contrariando a regra de "accent sempre em baixa opacidade". É convenção nativa de macOS: o usuário lê ligado/desligado por essa cor antes de ler qualquer outra pista, e um trilho de baixa opacidade ficaria ambíguo. É a única exceção do design system; qualquer outra precisa da mesma justificativa de convenção do sistema, não de estética. A matriz dele tem duas colunas (ligado e desligado) e quem carrega os estados é o **trilho** — `accent`→`accentHover`→`accentPressed` ligado, `hover`→`line`→`pressed` desligado. A bolinha só diz de que lado está: fazê-la clarear no hover foi tentado e descartado por redundância de affordance.
@@ -174,8 +175,8 @@ Todo elemento interativo precisa de cor definida para, no mínimo:
 
 - `default` — estado de repouso.
 - `hover` — leve mudança de superfície ou opacidade, nunca mudança de matiz.
-- `active/pressed` — leve escurecimento (ou clareamento em dark mode) em relação ao hover.
-- `focus` — anel/contorno usando a cor de destaque, sempre visível quando navegado por teclado.
+- `active/pressed` — um degrau além do hover: botão com superfície própria escurece (afunda); linha, cartão, pílula e vidro clareiam.
+- `focus` — anel branco (`focusRing`), ou borda accent no campo de texto, sempre visível quando navegado por teclado.
 - `disabled` — redução de opacidade/contraste, nunca remoção total do elemento (a pessoa precisa entender que a opção existe mas está indisponível agora).
 - `selected` (quando aplicável, como itens de lista/sidebar) — superfície com a cor de destaque em baixa opacidade, não a cor sólida cobrindo toda a linha.
 

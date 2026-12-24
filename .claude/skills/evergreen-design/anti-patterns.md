@@ -29,10 +29,10 @@ Use este arquivo como checklist final antes de considerar qualquer tela, compone
 - ❌ **Não usar gradientes chamativos.** Nada de gradiente multi-hue, diagonal, ou "roxo-para-azul genérico de app de IA" em botões, fundos ou ícones. O único gradiente aceitável é sutilíssimo, para evitar banding em superfícies grandes, imperceptível como "gradiente".
   **Uma exceção, e só uma: o palco do print (`PanelShotStage`), na apresentação
   de boas-vindas e nas novidades**
-  (`AppGradients.onboardingStage`), que vai do preto ao verde na diagonal e é
+  (`EgGradients.onboardingStage`), que vai do preto ao verde na diagonal e é
   para ser visto como gradiente. Ele passa porque não é tela de trabalho — é
   onde o Evergreen fala de si mesmo, e ali o verde da marca é o
-  assunto, não um estado. Mesmo assim é contido: para no `greenShade` e não
+  assunto, não um estado. Mesmo assim é contido: para no `accentDeep` e não
   chega no accent, para o print que fica em cima continuar sendo a coisa mais
   clara da composição.
 - ❌ **Não criar interfaces coloridas demais.** A paleta é 90%+ neutra; cor de destaque e cores semânticas aparecem em contextos pontuais de ação e estado, nunca espalhadas pela tela "para dar vida".
@@ -80,7 +80,7 @@ Use este arquivo como checklist final antes de considerar qualquer tela, compone
   `AppSettings` — não a versão do `pubspec`, porque `run_build_copy` reinstala
   sem bumpar e a animação precisa aparecer no ciclo de desenvolvimento também.
   A data é gravada **depois** de a animação terminar, para quem fechar o Hub no
-  meio do giro ver de novo. Com `MediaQuery.disableAnimations` ligado, a lâmina
+  meio do giro ver de novo. Com "Reduzir movimento" ligado, a lâmina
   nasce travada e a data é gravada do mesmo jeito. O estado final da animação é
   o estado normal do ícone, então não existe degrau visual entre a primeira
   abertura e todas as outras.
@@ -98,7 +98,7 @@ Use este arquivo como checklist final antes de considerar qualquer tela, compone
 
 - ❌ **Não seguir "padrões genéricos de IA"** reconhecíveis por: simetria performática sem hierarquia real por trás, redundância de affordance (ícone + texto + cor + sombra para uma ação simples que precisaria só de um desses), espaço em branco sem propósito de agrupamento, falta de opinião editorial visível (tudo com o mesmo peso visual, nada deliberadamente discreto ao lado de algo deliberadamente forte).
 - ❌ **Não copiar interfaces de referência ao pé da letra.** Raycast, Linear, Arc, Things, Craft, CleanShot e Maccy (ver `references.md`) são fontes de **princípio**, nunca de pixel a ser reproduzido diretamente — o Evergreen precisa ter identidade própria, não ser uma colagem reconhecível de outros produtos.
-- ❌ **Não tratar o dark mode como modo secundário.** Quando os dois modos existirem, ambos são desenhados com o mesmo nível de cuidado (ver `colors.md`) — nunca um "dark mode de inversão mecânica" mal calibrado. Hoje o Evergreen é **dark-only por decisão registrada**: não vale "resolver" isso adicionando um light mode não calibrado.
+- ❌ **Não acrescentar um segundo modo de cor.** O Evergreen é **dark-only por decisão registrada** (ver `colors.md`).
 
 ## Teste final antes de entregar
 
