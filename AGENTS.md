@@ -401,7 +401,9 @@ lista de módulos sonhados) está em
   seguinte. Quem chama é o `ModuleSettingsNotifier`, que é **interface** e vem
   por provider — no relógio falso do teste de widget a resposta do canal nunca
   chega, e a tela que grava um atalho travaria esperando para sempre (a mesma
-  armadilha do `NestFileService`).
+  armadilha do `NestFileService`). Dado também: quem troca a parede do Leaf
+  pelo Hub (esvaziar, restaurar backup) chama `leafWallReplaced`, porque os
+  lembretes agendados só existem na janela 0.
 - **Bandeira de build mora em `lib/shared/feature_flags.dart`**, e é `const`:
   quem mexe é quem builda, não quem usa. Bandeira serve para **desligar algo
   pronto**, nunca para esconder algo pela metade — o código atrás dela continua

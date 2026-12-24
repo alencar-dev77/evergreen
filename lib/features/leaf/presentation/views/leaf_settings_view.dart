@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -140,6 +142,8 @@ class _LeafSettingsViewState extends ConsumerState<LeafSettingsView> {
     if (!confirmed) return;
 
     ref.read(leafRepositoryProvider).clearAll();
+    // Os lembretes agendados moram na janela 0, e tocariam com o texto apagado.
+    unawaited(ref.read(moduleSettingsNotifierProvider).leafWallReplaced());
     if (mounted) ref.read(leafViewModelProvider.notifier).prepareForOpen();
   }
 }

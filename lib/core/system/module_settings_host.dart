@@ -32,6 +32,10 @@ abstract interface class ModuleSettingsNotifier {
   /// O histórico do Pin foi apagado no banco: esqueça também os textos
   /// sigilosos, que só existem na memória da janela 0.
   Future<void> pinHistoryCleared();
+
+  /// A parede do Leaf foi trocada no banco — esvaziada, ou restaurada de um
+  /// backup: ponha os lembretes de acordo. Eles só existem na janela 0.
+  Future<void> leafWallReplaced();
 }
 
 /// O aviso indo pelo canal de janela — a implementação de verdade.
@@ -50,6 +54,9 @@ class ChannelModuleSettingsNotifier implements ModuleSettingsNotifier {
 
   @override
   Future<void> pinHistoryCleared() => _send('pin_history_cleared');
+
+  @override
+  Future<void> leafWallReplaced() => _send('leaf_wall_replaced');
 
   Future<void> _send(String method, [Object? arguments]) async {
     // Quando quem pede **é** a janela 0, não há canal nenhum a atravessar.
@@ -108,6 +115,7 @@ abstract final class ModuleSettingsHost {
     required Future<void> Function({required bool suspended}) onSuspendChanged,
     required void Function() onEchoMeetingsRemoved,
     required void Function() onPinHistoryCleared,
+    required Future<void> Function() onLeafWallReplaced,
   }) async {
     Future<void> dispatch(String method, Object? arguments) async {
       switch (method) {
@@ -119,6 +127,8 @@ abstract final class ModuleSettingsHost {
           onEchoMeetingsRemoved();
         case 'pin_history_cleared':
           onPinHistoryCleared();
+        case 'leaf_wall_replaced':
+          await onLeafWallReplaced();
         default:
           throw MissingPluginException('module_settings: $method');
       }

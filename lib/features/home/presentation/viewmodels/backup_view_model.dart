@@ -129,6 +129,8 @@ class BackupViewModel extends Notifier<BackupState> {
 
     try {
       _service.restore(backup);
+      // Os lembretes agendados ainda são os da parede de antes.
+      unawaited(ref.read(moduleSettingsNotifierProvider).leafWallReplaced());
       _finish(
         'Backup restaurado. O estado anterior ficou na pasta, e os painéis '
         'mostram o conteúdo novo ao abrir.',

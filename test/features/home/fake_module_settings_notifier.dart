@@ -31,4 +31,10 @@ class FakeModuleSettingsNotifier implements ModuleSettingsNotifier {
 
   @override
   Future<void> pinHistoryCleared() async => pinHistoryClears++;
+
+  /// Quantas vezes o Hub trocou a parede do Leaf.
+  int leafWallReplacements = 0;
+
+  @override
+  Future<void> leafWallReplaced() async => leafWallReplacements++;
 }
