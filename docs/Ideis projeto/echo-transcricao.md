@@ -412,9 +412,9 @@ temporário, e o macOS sabe limpar o que ficar para trás. Uma varredura no iní
 do app pega o que uma queda no meio de uma reunião deixou.
 
 **A ordem é a regra:** a transcrição entra no banco primeiro, o áudio é apagado
-depois. Nessa ordem, e nunca ao contrário — se a transcrição falhar, o áudio
-fica onde está e a tela avisa. Apagar antes transformaria "a transcrição deu
-errado" em "a reunião se perdeu", que é irrecuperável.
+depois. Se a transcrição falhar ou voltar vazia, as faixas saem ali mesmo (na
+falha, a tela avisa que o áudio não ficou): nada as transcreve de novo, e
+deixá-las até a abertura seguinte era guardar a voz das pessoas sem uso.
 
 Apagar rápido não é economia de disco (meia hora dá menos de 10 MB comprimido).
 É privacidade: o áudio de uma reunião é mais sensível que o texto dela — tem a

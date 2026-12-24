@@ -22,8 +22,12 @@ lugares:
 - `~/Library/Application Support/FluidAudio/Models/` — o modelo que separa as
   vozes do Echo, depois de baixado.
 
-E, só enquanto uma atualização baixa, o instalador dela fica em
-`~/Library/Caches/com.alencardev.evergreen/`.
+E duas coisas passam por `~/Library/Caches/com.alencardev.evergreen/`, sem ficar:
+
+- o instalador de uma atualização, só enquanto ela baixa;
+- o áudio da reunião, só enquanto o Echo grava e transcreve. Ele sai mesmo
+  quando a transcrição falha; se o Evergreen fechar no meio, sai na próxima
+  abertura.
 
 | Módulo | O que guarda | Por quanto tempo |
 |---|---|---|
