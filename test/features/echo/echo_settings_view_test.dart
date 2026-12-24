@@ -1,12 +1,16 @@
 import 'package:evergreen/app/providers.dart';
 import 'package:evergreen/core/design/app_theme.dart';
 import 'package:evergreen/core/storage/app_database.dart';
+import 'package:evergreen/core/system/global_shortcut_slot.dart';
+import 'package:evergreen/core/system/shortcut_binding.dart';
 import 'package:evergreen/features/echo/data/echo_repository.dart';
 import 'package:evergreen/features/echo/models/echo_settings.dart';
 import 'package:evergreen/features/echo/models/transcription_language.dart';
 import 'package:evergreen/features/echo/presentation/viewmodels/echo_settings_view_model.dart';
 import 'package:evergreen/features/echo/presentation/views/echo_settings_view.dart';
+import 'package:evergreen/features/home/data/module_settings_repository.dart';
 import 'package:evergreen/shared/widgets/eg_text_field.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -70,6 +74,28 @@ void main() {
   Finder fieldWithHint(String hint) => find.byWidgetPredicate(
     (widget) => widget is EgTextField && widget.hintText == hint,
   );
+
+  testWidgets('a lista vazia ensina o atalho de fábrica', (tester) async {
+    await pumpSettings(tester);
+
+    expect(find.textContaining('Aperte ⌘⇧E antes'), findsOneWidget);
+  });
+
+  testWidgets('a lista vazia ensina o atalho que a pessoa gravou', (
+    tester,
+  ) async {
+    await ModuleSettingsRepository(preferences).setBinding(
+      GlobalShortcutSlot.echo,
+      const ShortcutBinding(
+        key: PhysicalKeyboardKey.keyG,
+        modifiers: {ShortcutModifier.meta, ShortcutModifier.option},
+      ),
+    );
+    await pumpSettings(tester);
+
+    expect(find.textContaining('Aperte ⌘⌥G antes'), findsOneWidget);
+    expect(find.textContaining('⌘⇧E antes'), findsNothing);
+  });
 
   testWidgets('a instrução do resumo tem altura de várias linhas', (
     tester,

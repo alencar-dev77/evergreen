@@ -19,6 +19,7 @@ class EchoLibrary extends StatelessWidget {
     required this.state,
     required this.onOpen,
     required this.onToggleKept,
+    required this.shortcut,
     this.now,
   });
 
@@ -30,17 +31,21 @@ class EchoLibrary extends StatelessWidget {
 
   final void Function(int id) onToggleKept;
 
+  /// O atalho de gravar em vigor, já escrito (`⌘⇧E`): quem o trocou precisa ler
+  /// o dele na lista vazia.
+  final String shortcut;
+
   /// Injetável para o teste e para os goldens não dependerem do relógio real.
   final DateTime? now;
 
   @override
   Widget build(BuildContext context) {
     if (state.isEmpty) {
-      return const EgEmptyState(
+      return EgEmptyState(
         icon: EgIconData.microphone,
         title: 'Nenhuma reunião gravada',
         message:
-            'Aperte ⌘⇧E antes da próxima. A transcrição aparece aqui no '
+            'Aperte $shortcut antes da próxima. A transcrição aparece aqui no '
             'fim.',
       );
     }

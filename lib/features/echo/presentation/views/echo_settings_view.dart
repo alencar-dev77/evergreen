@@ -18,6 +18,7 @@ import '../../models/echo_capabilities.dart';
 import '../../models/echo_tab.dart';
 import '../../../home/models/evergreen_module.dart';
 import '../../../home/presentation/viewmodels/hub_detail_view_model.dart';
+import '../../../home/presentation/viewmodels/module_settings_view_model.dart';
 import '../../models/transcription_language.dart';
 import '../viewmodels/echo_library_view_model.dart';
 import '../viewmodels/echo_recorder_view_model.dart';
@@ -171,6 +172,12 @@ class _EchoSettingsViewState extends ConsumerState<EchoSettingsView> {
                     _openReader();
                   },
                   onToggleKept: libraryViewModel.toggleKept,
+                  shortcut: ref.watch(
+                    moduleSettingsViewModelProvider.select(
+                      (modules) =>
+                          modules.bindingFor(GlobalShortcutSlot.echo).compact,
+                    ),
+                  ),
                 ),
               if (library.errorMessage != null)
                 Padding(
