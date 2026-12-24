@@ -8,6 +8,10 @@ o `./scripts/release` usa as mesmas linhas como notas do GitHub Release.
 
 <!-- novidades: o bump_version escreve abaixo desta linha -->
 
+## 1.10.6 — 24/12/2026
+
+- Os lembretes do Leaf somem ao esvaziar a parede e voltam certos ao restaurar um backup (#231)
+
 ## 1.10.5 — 24/12/2026
 
 - O áudio da gravação não fica mais no disco quando a transcrição do Echo falha (#230)
