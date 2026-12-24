@@ -283,9 +283,12 @@ Configurações → Aplicativo → **Diagnóstico**:
 | Permissão | Para quê | Sem ela |
 |---|---|---|
 | **Acessibilidade** | O auto-colar do Pin (desligado por padrão), o bloqueio de teclado do Awake e o Não Perturbe do Focus | O auto-colar só copia; o teclado não é bloqueado; o Focus conta o tempo sem silenciar o Mac |
+| **Mesa** (ou a pasta onde os prints são salvos) | O "Guardar prints" do Pin (desligado por padrão) | O print salvo em arquivo não entra no Pin; o copiado com `⌃` entra |
 | **Microfone** e **Gravação de tela** | O Echo captura as duas faixas de áudio | O Echo não grava |
+| **Notificações** | O fim de uma sessão do Focus e do prazo do Awake, os lembretes do Leaf, o resumo da semana do Track e a versão nova do Evergreen | O aviso não aparece |
 
-Ficam em Ajustes → Privacidade e Segurança.
+Ficam em Ajustes → Privacidade e Segurança; as notificações, em Ajustes →
+Notificações.
 
 ### "Iniciar com o macOS" em build de desenvolvimento
 
