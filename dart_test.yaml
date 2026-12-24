@@ -7,3 +7,6 @@
 tags:
   preview:
     skip: "golden de conferência visual — veja dart_test.yaml"
+  # Escreve os ícones no repositório: só roda a pedido, ao mudar a marca.
+  assets:
+    skip: "gera os ícones no repositório — veja brand_assets_test.dart"
