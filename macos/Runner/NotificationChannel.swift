@@ -7,8 +7,8 @@ import UserNotifications
 ///
 /// Nativo porque não há caminho em Flutter puro, e escrito à mão em vez do
 /// `flutter_local_notifications` por três razões: o pacote seria mais um
-/// plugin para acompanhar a migração para SPM (ver o `hotkey_manager` no
-/// AGENTS.md), entraria no callback de sub-janela sem que o Hub precise dele, e
+/// plugin para acompanhar a migração para SPM (ver
+/// `.claude/rules/nativo-e-build.md`), entraria no callback de sub-janela sem que o Hub precise dele, e
 /// o que se usa aqui — postar, receber o clique e mostrar com o app à frente —
 /// cabe neste arquivo.
 ///

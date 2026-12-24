@@ -16,7 +16,7 @@ import '../models/pin_image.dart';
 /// duas vezes a mesma coisa não mudava a string, então o item não subia para o
 /// topo da lista — a cópia simplesmente não existia para o Pin. É a razão de
 /// esta ser a única parte do módulo que não é Flutter puro; a decisão está no
-/// bullet da captura, no `AGENTS.md`.
+/// seção da captura, em `.claude/rules/pin.md`.
 class ClipboardWatcher {
   ClipboardWatcher({MethodChannel? channel})
     : _channel = channel ?? const MethodChannel(_channelName);

@@ -63,7 +63,7 @@ struct NotchGeometry {
 /// o tempo todo. Esta janela não tem engine: é AppKit puro, com meia dúzia de
 /// views, e só existe na tela enquanto alguma coisa está rodando. A janela 0
 /// não serve porque é compartilhada — abrir o Pin a tiraria do recorte no meio
-/// da reunião. Ver `docs/Ideis projeto/notch.md`.
+/// da reunião. Ver `docs/arquitetura/notch.md`.
 ///
 /// **O Dart diz o quê; o Swift só desenha.** Os rótulos, o relógio formatado,
 /// as cores e a ordem de prioridade chegam prontos pelo canal: o texto da
