@@ -75,7 +75,7 @@ class OverlayWindow {
   /// painel que estiver na tela, seja de que módulo for.
   final keyboardLent = ValueNotifier<bool>(false);
 
-  /// Se a pessoa clicou em outro app durante o empréstimo: aí o painel fecha,
+  /// Se a pessoa foi para outro app durante o empréstimo: aí o painel fecha,
   /// como em qualquer clique fora, em vez de tomar o teclado de volta.
   bool leftDuringLoan = false;
 

@@ -401,6 +401,7 @@ enum OverlayWindowChannel {
       return
     }
 
+    DoNotDisturbChannel.panelOpened()
     WindowSelection.giveKeyboard(to: panel)
 
     result(nil)
