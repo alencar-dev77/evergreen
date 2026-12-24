@@ -385,6 +385,43 @@ void main() {
       // A recusa vem antes de tudo: nem o banco foi tocado, nem sobrou rede.
       expect(service.list().where((backup) => backup.isSafetyCopy), isEmpty);
     });
+
+    group('arquivo que não é do Evergreen é recusado, e nada muda', () {
+      void expectRefused(File file) {
+        insertItem('o dia de hoje');
+        final before = file.readAsBytesSync();
+
+        expect(
+          () => service.restore(BackupFile.of(file, isOurs: false)),
+          throwsA(isA<NotABackup>()),
+        );
+
+        expect(contentsOf(db), ['o dia de hoje']);
+        expect(file.readAsBytesSync(), before);
+        expect(service.list().where((backup) => backup.isSafetyCopy), isEmpty);
+      }
+
+      setUp(() => service.directory.createSync(recursive: true));
+
+      test('de 0 byte', () {
+        expectRefused(service.directory.childFile('vazio.db')..createSync());
+      });
+
+      test('banco de outro programa', () {
+        final file = service.directory.childFile('alheio.db');
+        sqlite3.open(file.path)
+          ..execute('CREATE TABLE contatos (nome TEXT);')
+          ..close();
+        expectRefused(file);
+      });
+
+      test('que nem banco é', () {
+        expectRefused(
+          service.directory.childFile('foto.db')
+            ..writeAsStringSync('isto não é um banco' * 100),
+        );
+      });
+    });
   });
 }
 

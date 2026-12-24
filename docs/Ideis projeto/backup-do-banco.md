@@ -175,6 +175,10 @@ em Restaurar ali esvaziava o banco anunciando sucesso. A restauração agora
 confere se o arquivo existe antes de tudo, e recusa com uma frase em português
 (`BackupMissing`) sem tocar no banco nem deixar rede para trás.
 
+O mesmo vale para o arquivo que está lá e não é um banco do Evergreen (#210):
+vazio ou de outro programa, a migração criaria nele as tabelas que faltam, e o
+vazio delas iria por cima de tudo. A recusa é o `NotABackup`.
+
 ---
 
 ## O que ficou de fora
