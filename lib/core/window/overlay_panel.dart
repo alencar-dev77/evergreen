@@ -4,7 +4,7 @@
 /// um abrir a sua: só ela pode ser transparente, sem chrome e sempre no topo, e
 /// ela nunca é destruída — é o que faz os atalhos globais abrirem
 /// instantaneamente. Decisão registrada em
-/// `docs/Ideis projeto/focus-janela-compartilhada.md`.
+/// `docs/arquitetura/focus-janela-compartilhada.md`.
 ///
 /// Nenhum painel escolhe onde nasce: todos são centralizados na janela, que por
 /// sua vez nasce sempre no mesmo ponto da tela do cursor (`OverlayWindow`). É o

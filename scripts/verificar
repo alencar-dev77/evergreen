@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+#
+# verificar — a conferência inteira, antes de abrir a PR.
+#
+#   ./scripts/verificar            # scripts, analyze e testes
+#   ./scripts/verificar --nativo   # também compila o app para macOS
+#
+# Roda tudo mesmo se um passo falhar, e sai com erro se algum falhou. O CI só
+# roda na promoção para a `main`: até lá, é este script que segura a barra.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+NATIVO=0
+case "${1:-}" in
+  "") ;;
+  --nativo) NATIVO=1 ;;
+  *) echo "Uso: ./scripts/verificar [--nativo]" >&2; exit 2 ;;
+esac
+
+RESUMO=""
+FALHOU=0
+
+passo() {
+  local nome="$1"
+  shift
+  echo
+  echo "==> ${nome}"
+  if "$@"; then
+    RESUMO="${RESUMO}  ok      ${nome}"$'\n'
+  else
+    RESUMO="${RESUMO}  FALHOU  ${nome}"$'\n'
+    FALHOU=1
+  fi
+}
+
+sintaxe() {
+  local arquivo erro=0
+  for arquivo in scripts/*; do
+    case "$arquivo" in *.md) continue ;; esac
+    bash -n "$arquivo" || erro=1
+  done
+  return "$erro"
+}
+
+passo "sintaxe dos scripts" sintaxe
+passo "flutter analyze" flutter analyze
+passo "flutter test" flutter test
+if [ "$NATIVO" = 1 ]; then
+  passo "build do macOS" flutter build macos --debug
+fi
+
+echo
+printf '%s' "$RESUMO"
+exit "$FALHOU"

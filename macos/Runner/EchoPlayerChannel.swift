@@ -5,8 +5,8 @@ import FlutterMacOS
 ///
 /// Nativo porque Flutter não toca áudio sozinho: todo pacote de áudio é um
 /// plugin com código nativo por baixo, e um a mais seria mais um para entrar
-/// no callback de sub-janela e na fila da migração para SPM (ver o
-/// `hotkey_manager` no AGENTS.md). O que se usa é pouco — abrir um `.m4a`,
+/// no callback de sub-janela e na fila da migração para SPM (ver
+/// `.claude/rules/nativo-e-build.md`). O que se usa é pouco — abrir um `.m4a`,
 /// tocar, pausar, saltar e dizer onde está —, e o `AVAudioPlayer` faz isso
 /// lendo do disco, sem carregar a reunião inteira na memória.
 ///

@@ -53,7 +53,7 @@ instalados não aceitariam a atualização.
 
 - **SPM direto no `Runner`, não o `auto_updater` do pub.dev.** O pacote só traz
   `.podspec`, e aceitá-lo traria o CocoaPods de volta para o projeto inteiro
-  (ver o `hotkey_manager_macos` no AGENTS.md).
+  (ver a regra [nativo-e-build](../../.claude/rules/nativo-e-build.md)).
 - **A preferência é do Sparkle** (`automaticallyChecksForUpdates`, nos
   `UserDefaults` do app), e a tela do aplicativo a lê e escreve pelo canal. Uma
   cópia no `AppSettings` seria uma segunda fonte para a pergunta que decide se

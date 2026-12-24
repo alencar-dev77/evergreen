@@ -172,7 +172,7 @@ fi
 
 if [[ -z "$SIGN_IDENTITY" ]]; then
   # Ad-hoc fica sem o runtime endurecido: sem time, o macOS recusaria carregar
-  # os próprios frameworks do app (ver docs/Ideis projeto/instalador-dmg.md).
+  # os próprios frameworks do app (ver docs/runbooks/instalador-dmg.md).
   echo "   ⚠️  Nenhum certificado de assinatura no chaveiro — seguindo ad-hoc."
   echo "      Acessibilidade e Microfone vão precisar ser concedidos de novo"
   echo "      depois desta instalação (Ajustes > Privacidade e Segurança)."

@@ -6,6 +6,7 @@ cada script começa entrando na raiz.
 
 | Script | Para quê | Quando |
 |---|---|---|
+| [`verificar`](verificar) | Conferir scripts, analyze e testes | Antes de toda PR |
 | [`run_build_copy`](run_build_copy) | Instalar na sua máquina | Sempre que quiser testar de verdade |
 | [`release`](release) | Gerar o `.dmg` para outra pessoa e publicar | A cada versão, da `main` |
 | [`bump_version`](bump_version) | Subir a versão e escrever o changelog | Quase nunca à mão — o Actions faz |
@@ -13,6 +14,19 @@ cada script começa entrando na raiz.
 | [`downloads`](downloads) | Ver quantas vezes cada versão foi baixada | Quando quiser saber |
 
 O cabeçalho de cada script tem o porquê de cada passo. Aqui fica o como.
+
+---
+
+## `verificar` — antes da PR
+
+```bash
+./scripts/verificar            # scripts, analyze e testes
+./scripts/verificar --nativo   # também compila o app para macOS
+```
+
+Roda tudo mesmo se um passo falhar e termina com o resumo. O `--nativo` vale
+quando mudou Swift, `Info.plist` ou pacote. Ele compila em debug: o
+`Release.entitlements` só se confere com o `run_build_copy`.
 
 ---
 
@@ -59,7 +73,7 @@ nome fixo, que é o que o link de download de fora usa
 Evergreen instalado descobre que há versão nova (Sparkle). O appcast é assinado
 com a chave das atualizações, que mora no chaveiro de quem publica (conta
 `evergreen`): sem ela o script para antes da notarização. Como criar, guardar e
-restaurar a chave: [atualizacao-sparkle.md](../docs/Ideis%20projeto/atualizacao-sparkle.md).
+restaurar a chave: [atualizacao-sparkle.md](../docs/runbooks/atualizacao-sparkle.md).
 
 Precisa de duas coisas no chaveiro, uma vez por máquina: o certificado
 "Developer ID Application" e a credencial do `notarytool`. Enquanto elas não
@@ -85,7 +99,7 @@ versão nova:
 
 Na primeira vez, o macOS pergunta se o terminal pode controlar o Finder: é o
 Finder quem arruma a janela do `.dmg`. Detalhes em
-[docs/Ideis projeto/instalador-dmg.md](../docs/Ideis%20projeto/instalador-dmg.md).
+[docs/runbooks/instalador-dmg.md](../docs/runbooks/instalador-dmg.md).
 
 ---
 

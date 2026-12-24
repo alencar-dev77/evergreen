@@ -105,7 +105,7 @@ notarizado pela Apple, e o publica no GitHub Release da tag — é o arquivo que
 se manda para outra pessoa. Roda da `main` promovida, com a tag da versão no
 HEAD. A configuração de uma vez por máquina (certificado e credencial da
 notarização) está em
-[docs/Ideis projeto/instalador-dmg.md](docs/Ideis%20projeto/instalador-dmg.md).
+[docs/runbooks/instalador-dmg.md](docs/runbooks/instalador-dmg.md).
 
 ---
 
@@ -317,8 +317,8 @@ Ele é um `NSPanel` não-ativante: recebe o teclado **sem** tirar da frente o ap
 em que você estava.
 
 O porquê desse arranjo (e o que ele custa) está em
-[docs/Ideis projeto/sugestoes-futuras-migracao-nativa.md](docs/Ideis%20projeto/sugestoes-futuras-migracao-nativa.md)
-e em [docs/Ideis projeto/focus-janela-compartilhada.md](docs/Ideis%20projeto/focus-janela-compartilhada.md).
+[docs/ideias/sugestoes-futuras-migracao-nativa.md](docs/ideias/sugestoes-futuras-migracao-nativa.md)
+e em [docs/arquitetura/focus-janela-compartilhada.md](docs/arquitetura/focus-janela-compartilhada.md).
 
 ---
 
@@ -407,23 +407,24 @@ macos/Runner/         o lado nativo: um canal Swift por assunto que o Flutter n�
   NotificationChannel.swift notificações do sistema
 packages/             hotkey_manager_macos vendorizado, com Package.swift (é o que tira o CocoaPods)
 assets/               ícone da barra de menus (gerado a partir da marca) e imagens do onboarding e das novidades
-test/                 espelha lib/; goldens/ guarda as imagens de conferência, tools/ os geradores
-docs/Ideis projeto/   o porquê longo dos recursos maiores, passo a passo do instalador e do Sparkle, ideias não feitas
-docs/                 especificação do redesign "Estufa" e documentos históricos
+test/                 espelha lib/; goldens/ guarda as imagens de conferência, tools/ os geradores e os testes de contrato
+docs/                 o porquê longo dos recursos, passo a passo, design e ideias (índice no README de lá)
+.claude/rules/        as regras de cada área do código
 .github/workflows/    label de bump na PR, bump da versão no merge e CI na promoção
 ```
 
 As convenções e as decisões de arquitetura — a regra do MVVM, como adicionar um
 módulo, o design system, as migrações de schema e o que não pode sair de
-`MainFlutterWindow.swift` — estão no [AGENTS.md](AGENTS.md).
+`MainFlutterWindow.swift` — estão no [AGENTS.md](AGENTS.md) e nas regras por
+área, em [.claude/rules/](.claude/rules/).
 
 ---
 
 ## Testes
 
 ```bash
-flutter test
-flutter analyze
+./scripts/verificar            # scripts, analyze e testes
+./scripts/verificar --nativo   # também compila o app para macOS
 ```
 
 Além dos testes de unidade e de widget, há **goldens de conferência visual** —
@@ -470,13 +471,14 @@ texto do **Copiar diagnóstico** (Configurações → Aplicativo → Diagnóstic
 Para mandar código:
 
 1. Faça um fork e crie a sua branch a partir da `validation`.
-2. Antes de abrir a PR, rode `flutter analyze` e `flutter test` — a suíte só roda
+2. Antes de abrir a PR, rode `./scripts/verificar` — a suíte só roda
    no CI na promoção para a `main`, então é a sua máquina que segura a barra.
 3. Abra a PR para a **`validation`**. A label de versão (`bump:patch`,
    `bump:minor` ou `bump:major`) quem põe é o mantenedor.
 
 As convenções do projeto (arquitetura, regras de UI, por que cada decisão foi
-tomada) estão no [AGENTS.md](AGENTS.md) e em [docs/](docs/). A interface é em
+tomada) estão no [AGENTS.md](AGENTS.md), em [.claude/rules/](.claude/rules/) e em
+[docs/](docs/). A interface é em
 português do Brasil. Ao contribuir, você concorda em licenciar a sua
 contribuição sob a mesma GPL-3.0 do projeto.
 

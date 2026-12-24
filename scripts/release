@@ -37,7 +37,7 @@
 # Pré-requisitos (uma vez por máquina)
 # ------------------------------------
 #   - O certificado "Developer ID Application" no chaveiro (com a chave
-#     privada). Ver docs/Ideis projeto/instalador-dmg.md.
+#     privada). Ver docs/runbooks/instalador-dmg.md.
 #   - A credencial da notarização guardada no chaveiro:
 #       xcrun notarytool store-credentials evergreen-notary \
 #         --apple-id <apple-id> --team-id <time> --password <senha-de-app>
@@ -164,7 +164,7 @@ if [[ -z "$IDENTITY" ]]; then
       | awk 'NR==1 && /\)/ { print $2 }' || true)"
   elif [[ "$COUNT" == "0" ]]; then
     echo "❌ Nenhum certificado \"Developer ID Application\" no chaveiro." >&2
-    echo "   Ver docs/Ideis projeto/instalador-dmg.md." >&2
+    echo "   Ver docs/runbooks/instalador-dmg.md." >&2
     exit 1
   else
     echo "❌ Mais de um \"Developer ID Application\" no chaveiro. Defina" >&2
@@ -220,7 +220,7 @@ if [[ "$PUBLISH" == "1" ]]; then
   KEYCHAIN_KEY="$("$SPARKLE_BIN/generate_keys" --account "$SPARKLE_ACCOUNT" -p 2>/dev/null || true)"
   if [[ -z "$KEYCHAIN_KEY" ]]; then
     echo "❌ A chave das atualizações (Sparkle, conta \"$SPARKLE_ACCOUNT\") não está" >&2
-    echo "   no chaveiro. Ver docs/Ideis projeto/atualizacao-sparkle.md." >&2
+    echo "   no chaveiro. Ver docs/runbooks/atualizacao-sparkle.md." >&2
     exit 1
   fi
   # Existir não basta: uma chave gerada de novo noutra máquina assinaria um

@@ -10,7 +10,7 @@ import Foundation
 /// "Reunião" e outra como sua; no áudio guardado, que soma as duas faixas, ela
 /// tocava dobrada, como um eco curto. Quem cancelava isso era o processamento
 /// de voz do sistema, e ele saiu por mexer na reunião dos outros apps (ver
-/// `docs/Ideis projeto/echo-transcricao.md`). O `CrossTalkFilter`, que ficou
+/// `docs/arquitetura/echo-transcricao.md`). O `CrossTalkFilter`, que ficou
 /// sozinho no lugar, compara texto, e texto reconhecido duas vezes nunca sai
 /// igual: "Interno" de um lado, "Interna" do outro; um número inteiro de um e
 /// partido em três do outro.

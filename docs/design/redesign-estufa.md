@@ -1,9 +1,17 @@
 # Evergreen · Redesign "Estufa" — especificação de implementação
 
-> Documento de execução. Substitui `docs/brief-redesign-visual.md` e o prompt v2.
-> Tudo aqui é **o que passa a existir**, não o que existe. Onde contraria uma regra
-> vigente (seção 3.11 do prompt v2), está dito qual regra cai e o que entra no lugar.
+> Especificação já executada. Onde ela e o código divergirem, vale o código.
 > pt-BR em toda a UI e microcópia.
+>
+> **Descrito aqui e não construído** (seria recurso novo, não redesenho):
+> - Leaf: "Copiar e fechar" e "Tamanho do texto do cartão" (§4.5).
+> - Awake: "Gatilhos" (§4.6).
+> - Nest: cor por destino e reordenar por arraste (§4.7).
+> - Faixa de estado (§3.7): só o Leaf tem. Nos outros, o que está rodando vive na
+>   janela 0, e o Hub é outro engine.
+>
+> **Decidido na execução:** as pílulas de filtro ficam abaixo da busca, não ao
+> lado; e o Focus no Hub é só leitura, sem "Pausar" nem "Encerrar sessão".
 
 ---
 

@@ -170,7 +170,7 @@ class MainFlutterWindow: NSPanel {
   /// aceita `arguments` e `hiddenAtLaunch`, e o `WindowController` do Dart só
   /// expõe `show`/`hide`. Não há caminho em Flutter puro: `window_manager` age
   /// sobre a janela principal, que aqui é o overlay do Pin. Ver
-  /// `docs/Ideis projeto/sugestoes-futuras-migracao-nativa.md`.
+  /// `docs/ideias/sugestoes-futuras-migracao-nativa.md`.
   ///
   /// Vale para qualquer sub-janela porque hoje só existe uma (o Hub). Quando
   /// aparecer uma segunda, a geometria precisará vir do lado Dart, por canal.

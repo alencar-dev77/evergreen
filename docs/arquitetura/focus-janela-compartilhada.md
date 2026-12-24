@@ -12,7 +12,7 @@ sistema — o mesmo requisito do Pin. O caminho óbvio seria criar uma segunda
 janela flutuante.
 
 **Não dá em Flutter puro.** Como já registrado em
-[sugestoes-futuras-migracao-nativa.md](sugestoes-futuras-migracao-nativa.md), o
+[sugestoes-futuras-migracao-nativa.md](../ideias/sugestoes-futuras-migracao-nativa.md), o
 `window_manager` só estiliza a janela principal do app (a janela 0), e toda
 sub-janela criada pelo `desktop_multi_window` nasce como uma `NSWindow` comum,
 sem controle de tamanho, posição, nível ou transparência a partir do Dart. Uma
