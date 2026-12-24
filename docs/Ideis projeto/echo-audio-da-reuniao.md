@@ -61,7 +61,8 @@ relógio por palavra ocupa menos de 1 MB na memória.
 reunião, a limpeza do teto e o "Limpar histórico" só apagam a linha — o arquivo
 vira órfão e sai na varredura. Ela roda na janela 0: na abertura do app, de hora
 em hora, depois de cada gravação e logo que o Hub avisa que apagou reuniões
-(`echoMeetingsRemoved`). Nunca durante a transcrição: o arquivo novo é escrito
+(`echoMeetingsRemoved`). A exceção é o áudio citado por uma cópia "antes de
+restaurar": fica enquanto ela existir, até os 14 dias (#207). Nunca durante a transcrição: o arquivo novo é escrito
 antes de a linha apontar para ele, e passaria por órfão. O áudio vencido sai do
 disco e a linha fica, com o texto.
 

@@ -16,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqlite3/sqlite3.dart';
 
+import '../home/backup_fixture.dart';
 import 'fake_echo_channel.dart';
 import 'fake_echo_audio.dart';
 
@@ -57,6 +58,9 @@ void main() {
         echoAudioStoreProvider.overrideWithValue(audio = FakeEchoAudioStore()),
         echoPlayerProvider.overrideWithValue(FakeEchoPlayer()),
         echoRepositoryProvider.overrideWithValue(SqliteEchoRepository(db)),
+        backupServiceProvider.overrideWithValue(
+          temporaryBackupService(database: db),
+        ),
         clockProvider.overrideWithValue(DateTime.now),
       ],
     );
@@ -707,6 +711,9 @@ void main() {
           sharedPreferencesProvider.overrideWithValue(preferences),
           echoAudioStoreProvider.overrideWithValue(audio),
           echoRepositoryProvider.overrideWithValue(SqliteEchoRepository(db)),
+          backupServiceProvider.overrideWithValue(
+            temporaryBackupService(database: db),
+          ),
           clockProvider.overrideWithValue(() => now),
         ],
       );

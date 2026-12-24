@@ -100,7 +100,9 @@ guarda só o que se sabe da imagem, em JSON na coluna `image` (migração
   `EchoAudioJanitor`. Apagar o item, o teto do histórico e o "Limpar histórico"
   só apagam a linha, e a varredura leva o arquivo. Ela roda ao ligar a
   captura, depois de apagar, depois do teto (só quando há imagem no histórico,
-  para não varrer a pasta a cada texto copiado) e no "Limpar histórico" do Hub.
+  para não varrer a pasta a cada texto copiado), no "Limpar histórico" do Hub e
+  de seis em seis horas. A exceção é a imagem citada por uma cópia "antes de
+  restaurar", que fica enquanto a cópia existir (#207).
 
 ## As coisas decididas
 

@@ -12,6 +12,7 @@ import '../core/system/uninstall_service.dart';
 import '../core/system/update_notifier.dart';
 import '../core/system/update_service.dart';
 import '../core/storage/backup_service.dart';
+import '../core/storage/safety_copy_index.dart';
 import '../core/storage/disk_usage_service.dart';
 import '../core/storage/export_service.dart';
 import '../core/window/overlay_panel.dart';
@@ -226,6 +227,10 @@ final pinImageJanitorProvider = Provider<PinImageJanitor>(
   (ref) => PinImageJanitor(
     repository: ref.watch(clipboardRepositoryProvider),
     store: ref.watch(pinImageStoreProvider),
+    safetyCopies: SafetyCopyIndex(
+      () => ref.read(backupServiceProvider),
+      (copy) => SqliteClipboardRepository(copy).imageFiles(),
+    ).load,
   ),
 );
 
@@ -325,6 +330,10 @@ final echoAudioJanitorProvider = Provider<EchoAudioJanitor>(
   (ref) => EchoAudioJanitor(
     repository: ref.watch(echoRepositoryProvider),
     store: ref.watch(echoAudioStoreProvider),
+    safetyCopies: SafetyCopyIndex(
+      () => ref.read(backupServiceProvider),
+      (copy) => SqliteEchoRepository(copy).audioRefs(),
+    ).load,
   ),
 );
 

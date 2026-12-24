@@ -162,6 +162,10 @@ lugar do nome, vai a etiqueta "antes de restaurar". Sem ela, a cópia de
 emergência seria indistinguível de mais um backup semanal — no minuto exato em
 que se procura por ela.
 
+**Ela segura os arquivos que cita.** As imagens do Pin e os áudios do Echo
+moram fora do banco; a limpeza deles pergunta às cópias de segurança
+(`SafetyCopyIndex`) antes de apagar, senão voltar atrás traria os itens vazios.
+
 ### O arquivo que sumiu da pasta
 
 A pasta é a interface, o que significa que a pessoa mexe nela. Arrastar um

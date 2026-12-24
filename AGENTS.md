@@ -250,7 +250,8 @@ lista de módulos sonhados) está em
   pasta `Reuniões` do aplicativo (`EchoAudioStore`), ou até a reunião sair pelo
   teto — o que vier primeiro; a estrela guarda os dois. Fora do banco e, por
   isso, **fora do backup**. Quem tira do disco é uma varredura só
-  (`EchoAudioJanitor`): arquivo que nenhuma linha quer é lixo. Ela roda só na
+  (`EchoAudioJanitor`): arquivo que nenhuma linha quer é lixo, salvo o citado
+  por uma cópia "antes de restaurar". Ela roda só na
   janela 0 — na abertura, de hora em hora, no fim da gravação e quando o Hub
   avisa que apagou reuniões —, e nunca durante a transcrição. O player é
   `AVAudioPlayer` num canal próprio (`EchoPlayerChannel.swift`), um por engine:
@@ -643,7 +644,7 @@ lista de módulos sonhados) está em
   em vez de duplicar — por isso **a busca lê `searchableContent`**, nunca o
   `content` de uma imagem. Fica fora do backup, como o áudio do Echo, e sai
   pela mesma regra: **arquivo que nenhuma linha quer é lixo**
-  (`PinImageJanitor`). Quem decide se a cópia é imagem ou texto é o nativo
+  (`PinImageJanitor`), salvo o citado por uma cópia "antes de restaurar". Quem decide se a cópia é imagem ou texto é o nativo
   (`PinImageCapture`), e **texto ganha de imagem** — copiar um parágrafo do
   Pages traz uma imagem dele junto, e quem copiou queria o parágrafo. Colar
   devolve a imagem em si (`writeImage`), nunca o caminho. A reclassificação
@@ -689,7 +690,9 @@ lista de módulos sonhados) está em
   sozinha, sem ninguém vir aqui. A única que fica de fora é `schema_migrations`,
   que é do banco que está rodando. O snapshot é `VACUUM INTO`, nunca cópia do
   arquivo: o banco roda em WAL com duas conexões abertas, e o arquivo no disco
-  não tem o que ainda está no log. Ver
+  não tem o que ainda está no log. **O arquivo que uma cópia "antes de
+  restaurar" cita não é lixo** (`SafetyCopyIndex`, #207): as varreduras do Pin e
+  do Echo o deixam enquanto a cópia existir, com o prazo do áudio valendo. Ver
   [docs/Ideis projeto/backup-do-banco.md](docs/Ideis%20projeto/backup-do-banco.md).
 - **O Evergreen guarda os dados dele para si, e não os traduz para ninguém.** O
   backup é um `.db` que só ele lê, e é o suficiente: a pergunta que ele responde
