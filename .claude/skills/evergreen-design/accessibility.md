@@ -6,7 +6,7 @@ Acessibilidade no Evergreen não é uma camada adicionada depois — é uma cons
 
 ## Contraste
 
-- Texto principal sobre fundo: mínimo WCAG AA (4.5:1) em qualquer combinação usada em `text/primary` sobre `surface/base` ou `surface/raised`, nos dois modos (light/dark) — ver `colors.md`.
+- Texto principal sobre fundo: mínimo WCAG AA (4.5:1) em qualquer combinação usada em `text/primary` sobre `surface/base` ou `surface/raised` — ver `colors.md`.
 - Texto grande (18px+ ou 14px+ bold) pode usar o mínimo reduzido de AA para texto grande (3:1), mas isso raramente se aplica no Evergreen dado que a escala tipográfica é predominantemente pequena.
 - Ícones que carregam significado funcional (não puramente decorativos) seguem o mesmo padrão mínimo de contraste que texto.
 - Nunca depender apenas de cor para comunicar um estado (erro, sucesso, seleção) — sempre acompanhar de uma diferença adicional perceptível: peso de texto, ícone, posição, ou label textual. Isso protege tanto pessoas com daltonismo quanto qualquer situação de tela com brilho/calibração ruim.
@@ -41,8 +41,8 @@ Acessibilidade no Evergreen não é uma camada adicionada depois — é uma cons
 ## Verificação prática antes de considerar uma tela pronta
 
 - [ ] Toda ação primária é alcançável e executável só de teclado.
-- [ ] Todo elemento de foco é visualmente identificável, nos dois modos de cor.
+- [ ] Todo elemento de foco é visualmente identificável.
 - [ ] Nenhum estado depende só de cor para ser entendido.
-- [ ] Contraste de texto principal testado nos dois modos.
+- [ ] Contraste de texto principal testado, no Hub e sobre o vidro.
 - [ ] Nenhuma animação essencial de informação some completamente com "reduzir movimento" ativado.
 - [ ] Labels de acessibilidade existem para todo botão/ícone sem texto visível.
