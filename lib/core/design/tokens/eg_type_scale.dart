@@ -52,7 +52,7 @@ class EgTypeScale {
   /// Item de lista que importa — o nome da reunião, o do arquivo.
   final TextStyle bodyEmphasis;
 
-  /// **A linha selecionada.** Selecionado é peso e elevação, não cor.
+  /// **A linha selecionada.** Selecionado é elevação, peso e um véu de accent.
   final TextStyle bodyStrong;
 
   /// Lista dentro de painel flutuante, onde o espaço é curto.

@@ -99,13 +99,10 @@ class EgSurfaceStyle {
   /// Aresta que corre pela lateral esquerda da superfície selecionada.
   ///
   /// É a assinatura de seleção do "Estufa", e ela substituiu a aresta verde de
-  /// 3 px à esquerda. **Selecionado é elevação e peso, nunca cor**: o Flutter
-  /// não tem sombra interna, então a elevação se desenha com luz — uma linha
-  /// de 1 px no topo, como a borda de cima de uma superfície do macOS que
-  /// recebe o ambiente.
-  ///
-  /// Trocar a cor pela luz é o que devolveu significado ao verde: ele voltou a
-  /// dizer só "ligado" e "ação primária", em vez de dizer também "esta linha".
+  /// 3 px à esquerda. O Flutter não tem sombra interna, então a elevação se
+  /// desenha com luz — uma linha de 1 px no topo, como a borda de cima de uma
+  /// superfície do macOS que recebe o ambiente. O peso do texto e o véu de
+  /// accent completam a seleção: ver [EgSurfaces.row].
   ///
   /// `null` em quem não tem noção de seleção — botão, botão de ícone.
   final Color? innerHairline;
@@ -522,11 +519,9 @@ class _EgInnerHairlinePainter extends BoxPainter {
 /// mesma para todo mundo — `disabled > selected > pressed > hover|focused >
 /// rest`.
 ///
-/// A regra que atravessa a tabela inteira: **selecionado é elevação e peso,
-/// nunca cor**. Era um fundo verde a 14% mais uma aresta verde de 3 px, e ele
-/// gastava a única cor que o app tem para dizer "ligado" — agora é a superfície
-/// [EgPalette.raised] com a linha de luz no topo, e o peso do texto faz o
-/// resto.
+/// A regra que atravessa a tabela inteira: **selecionado é elevação, peso e um
+/// véu de accent**, nesta ordem — a linha de luz no topo, o texto mais pesado e
+/// o verde em opacidade baixa, nunca chapado. O porquê está em [row].
 @immutable
 class EgSurfaces {
   const EgSurfaces(this._eg);

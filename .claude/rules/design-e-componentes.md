@@ -27,8 +27,10 @@ tela. Também: [temas](../../docs/design/THEMING.md) e
 - Hover, pressed, foco, selecionado e desabilitado vêm da `EgSurfaceStyle`, por
   `EgInteractiveSurface` ou `EgSurface`, nunca de `if` no widget. Combinação própria
   compõe uma `EgSurfaceStyle` dos tokens.
-- **Selecionado é elevação e peso, nunca cor**: `raised`, `innerHairline` e
-  `bodyStrong`. Verde quer dizer ligado ou ação primária, e só.
+- **Selecionado é elevação, peso e um véu de accent, nesta ordem**:
+  `innerHairline`, `bodyStrong` e o verde a 16% (24% sobre o vidro), nunca chapado.
+  Só a elevação sumia no vidro com uma janela clara atrás. Fora isso, verde quer
+  dizer ligado ou ação primária, e só.
 - Folha visual: `test/goldens/design_state_matrix.png`.
 
 ## Movimento
