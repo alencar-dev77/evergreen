@@ -8,6 +8,98 @@ o `./scripts/release` usa as mesmas linhas como notas do GitHub Release.
 
 <!-- novidades: o bump_version escreve abaixo desta linha -->
 
+## 1.10.16 — 24/12/2026
+
+- Focus: trocar de app com ⌘Tab ao iniciar o foco não perde mais o teclado (#251)
+
+## 1.10.15 — 24/12/2026
+
+- Echo: encerrar o app com uma reunião sem som agora mostra o motivo (#250)
+
+## 1.10.14 — 24/12/2026
+
+- Ajustes internos: documentação, regras e conferência do projeto reorganizadas (#247)
+
+## 1.10.13 — 24/12/2026
+
+- Restaurar recusa um arquivo que não é backup do Evergreen, sem mexer nos dados (#238)
+
+## 1.10.12 — 24/12/2026
+
+- O Nest recusa mandar uma pasta para dentro dela mesma (#237)
+
+## 1.10.11 — 24/12/2026
+
+- O Não Perturbe não fica mais ligado ao encerrar ou desinstalar durante o foco (#236)
+
+## 1.10.10 — 24/12/2026
+
+- Voltar atrás depois de restaurar um backup traz também as imagens do Pin e os áudios do Echo (#235)
+
+## 1.10.9 — 24/12/2026
+
+- Encerrar o Evergreen durante uma reunião do Echo guarda a reunião antes de fechar (#234)
+
+## 1.10.8 — 24/12/2026
+
+- O parágrafo do Track sai do disco em 14 dias, ou junto com o histórico que ele resume (#233)
+
+## 1.10.7 — 24/12/2026
+
+- Ajustes internos no fluxo de contribuição do projeto (#232)
+
+## 1.10.6 — 24/12/2026
+
+- Os lembretes do Leaf somem ao esvaziar a parede e voltam certos ao restaurar um backup (#231)
+
+## 1.10.5 — 24/12/2026
+
+- O áudio da gravação não fica mais no disco quando a transcrição do Echo falha (#230)
+
+## 1.10.4 — 24/12/2026
+
+- Apagar uma reunião do Echo tira o áudio do disco na hora, e o áudio vence em 14 dias mesmo com o app aberto (#229)
+
+## 1.10.3 — 23/12/2026
+
+- Ajustes internos na documentação (#228)
+
+## 1.10.2 — 23/12/2026
+
+- ⌘Q nas preferências fecha só a janela, sem encerrar o Evergreen (#227)
+
+## 1.10.1 — 23/12/2026
+
+- Ajustes internos: plano de organização do projeto (#226)
+
+## 1.10.0 — 23/12/2026
+
+- Senhas do gerenciador aparecem cobertas no Pin e não são mais gravadas (#225)
+
+## 1.9.0 — 23/12/2026
+
+- Novidades depois de atualizar, e a apresentação de boas-vindas só na primeira vez (#201)
+
+## 1.8.0 — 23/12/2026
+
+- O Focus liga o Não Perturbe do Mac enquanto você foca (#199)
+
+## 1.7.0 — 23/12/2026
+
+- Abrir no Hub vai direto para a reunião que acabou, e o painel do Echo ganha o botão Ver reuniões (#198)
+
+## 1.6.0 — 23/12/2026
+
+- As preferências somem ao clicar fora delas (#197)
+
+## 1.5.3 — 17/12/2026
+
+- Decisões no AGENTS.md, sem docs de plano já feito (#192)
+
+## 1.5.2 — 12/12/2026
+
+- Ajustes internos no repositório (#191)
+
 ## 1.5.1 — 11/12/2026
 
 - Ajustes internos no bump de versão (#189)

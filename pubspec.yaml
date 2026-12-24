@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.5.1+11
+version: 1.10.16+12
 
 environment:
   sdk: ^3.11.5
@@ -82,7 +82,7 @@ flutter:
     enable-swift-package-manager: true
     # Só Apple Silicon: a parte Intel nunca foi testada, e o que o Evergreen faz
     # com IA local (resumo do Echo, parágrafo do Track) não roda em Mac Intel.
-    # Ver o AGENTS.md (Stack).
+    # Ver .claude/rules/nativo-e-build.md.
     enable-macos-arm64-only: true
 
   # The following line ensures that the Material Icons font is
@@ -93,6 +93,7 @@ flutter:
   assets:
     - assets/icons/
     - assets/onboarding/
+    - assets/highlights/
     # As licenças que a tela "Licenças" mostra e o Flutter não junta sozinho:
     # a do próprio Evergreen e a dos pacotes Swift (ver `LicenseCatalog`).
     - LICENSE

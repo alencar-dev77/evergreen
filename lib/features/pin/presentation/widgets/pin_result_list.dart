@@ -21,6 +21,7 @@ class PinResultList extends StatefulWidget {
     super.key,
     required this.state,
     required this.onSelect,
+    required this.onToggleReveal,
     required this.onCopyGenerated,
     required this.onRegenerateTaxId,
     this.compact = false,
@@ -30,6 +31,9 @@ class PinResultList extends StatefulWidget {
 
   /// Clique na linha: seleciona e abre o preview.
   final ValueChanged<ClipboardItem> onSelect;
+
+  /// Clique no olho de um item sigiloso.
+  final ValueChanged<ClipboardItem> onToggleReveal;
 
   /// Clique na linha do gerador: copia o CPF sorteado e fecha.
   final VoidCallback onCopyGenerated;
@@ -218,7 +222,9 @@ class _PinResultListState extends State<PinResultList> {
       query: widget.state.query,
       shortcut: widget.state.shortcutFor(item),
       compact: widget.compact,
+      isRevealed: widget.state.isRevealed(item),
       onTap: () => widget.onSelect(item),
+      onToggleReveal: () => widget.onToggleReveal(item),
     );
   }
 }

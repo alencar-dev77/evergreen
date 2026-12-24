@@ -105,7 +105,7 @@ notarizado pela Apple, e o publica no GitHub Release da tag — é o arquivo que
 se manda para outra pessoa. Roda da `main` promovida, com a tag da versão no
 HEAD. A configuração de uma vez por máquina (certificado e credencial da
 notarização) está em
-[docs/Ideis projeto/instalador-dmg.md](docs/Ideis%20projeto/instalador-dmg.md).
+[docs/runbooks/instalador-dmg.md](docs/runbooks/instalador-dmg.md).
 
 ---
 
@@ -114,7 +114,7 @@ notarização) está em
 | Módulo | O que faz | Atalho global |
 |---|---|---|
 | **Pin** | Histórico da área de transferência (texto e imagem), com busca, apelidos e itens fixados | `⌘⇧C` |
-| **Focus** | Ciclos de foco e pausa, com o registro do que foi feito em cada sessão | `⌘⇧F` |
+| **Focus** | Ciclos de foco e pausa, com o registro do que foi feito em cada sessão e o Não Perturbe do Mac ligado enquanto você foca | `⌘⇧F` |
 | **Leaf** | Parede de até nove anotações curtas, todas à vista de uma vez | `⌘⇧D` |
 | **Awake** | Impede o Mac de dormir pelo prazo escolhido — a tela, ou só o sistema — e bloqueia o teclado por alguns minutos | `⌘⇧X` |
 | **Echo** | Grava a reunião, separa as vozes, transcreve e resume — tudo local | `⌘⇧E` |
@@ -187,6 +187,7 @@ Em Mac sem recorte nada disso existe, nem as linhas de preferência.
 | `⌘P` | Fixa/desafixa o item selecionado |
 | `⌘G` | No filtro de CPF ou CNPJ, gera um documento válido e copia |
 | `⌥↑` `⌥↓` | Reordena o fixado selecionado dentro do grupo |
+| `⌘B` | Mostra ou esconde o texto sigiloso selecionado |
 | `⌘⌫` | Apaga o item selecionado, sem fechar o painel |
 | `⌘R` | Dá um apelido ao item selecionado |
 | `tab` | Abre o preview do item |
@@ -208,6 +209,14 @@ copiada do navegador ou um arquivo de imagem copiado no Finder — e colar
 devolve a imagem, não o caminho. Quando a cópia traz texto e imagem juntos (um
 parágrafo do Pages), fica o texto. Arquivos que não são imagem e rich text
 continuam de fora.
+
+#### Senhas e outros textos sigilosos
+
+O texto que um gerenciador de senhas marca como sigiloso aparece coberto na
+lista, com um olho para mostrar (`⌘B`), e pode ser copiado sem mostrar. Ele fica
+só na memória: não vai para o disco nem para o backup, não fixa nem recebe
+apelido, e some quando o Evergreen é encerrado. Uma senha copiada de um app que
+não a marca entra no histórico como qualquer texto.
 
 #### Apelidos
 
@@ -273,7 +282,7 @@ Configurações → Aplicativo → **Diagnóstico**:
 
 | Permissão | Para quê | Sem ela |
 |---|---|---|
-| **Acessibilidade** | O auto-colar do Pin (desligado por padrão) e o bloqueio de teclado do Awake | O auto-colar só copia; o teclado não é bloqueado |
+| **Acessibilidade** | O auto-colar do Pin (desligado por padrão), o bloqueio de teclado do Awake e o Não Perturbe do Focus | O auto-colar só copia; o teclado não é bloqueado; o Focus conta o tempo sem silenciar o Mac |
 | **Microfone** e **Gravação de tela** | O Echo captura as duas faixas de áudio | O Echo não grava |
 
 Ficam em Ajustes → Privacidade e Segurança.
@@ -308,8 +317,8 @@ Ele é um `NSPanel` não-ativante: recebe o teclado **sem** tirar da frente o ap
 em que você estava.
 
 O porquê desse arranjo (e o que ele custa) está em
-[docs/Ideis projeto/sugestoes-futuras-migracao-nativa.md](docs/Ideis%20projeto/sugestoes-futuras-migracao-nativa.md)
-e em [docs/Ideis projeto/focus-janela-compartilhada.md](docs/Ideis%20projeto/focus-janela-compartilhada.md).
+[docs/ideias/sugestoes-futuras-migracao-nativa.md](docs/ideias/sugestoes-futuras-migracao-nativa.md)
+e em [docs/arquitetura/focus-janela-compartilhada.md](docs/arquitetura/focus-janela-compartilhada.md).
 
 ---
 
@@ -397,24 +406,25 @@ macos/Runner/         o lado nativo: um canal Swift por assunto que o Flutter n�
   NotchIsland.swift         a ilha do notch, uma NSPanel sem Flutter
   NotificationChannel.swift notificações do sistema
 packages/             hotkey_manager_macos vendorizado, com Package.swift (é o que tira o CocoaPods)
-assets/               ícone da barra de menus (gerado a partir da marca) e imagens do onboarding
-test/                 espelha lib/; goldens/ guarda as imagens de conferência, tools/ os geradores
-docs/Ideis projeto/   decisões de arquitetura, alternativas descartadas e propostas futuras
-docs/                 especificação do redesign "Estufa" e documentos históricos
+assets/               ícone da barra de menus (gerado a partir da marca) e imagens do onboarding e das novidades
+test/                 espelha lib/; goldens/ guarda as imagens de conferência, tools/ os geradores e os testes de contrato
+docs/                 o porquê longo dos recursos, passo a passo, design e ideias (índice no README de lá)
+.claude/rules/        as regras de cada área do código
 .github/workflows/    label de bump na PR, bump da versão no merge e CI na promoção
 ```
 
-As convenções de arquitetura — a regra do MVVM, como adicionar um módulo, o
-design system, as migrações de schema e o que não pode sair de
-`MainFlutterWindow.swift` — estão no [AGENTS.md](AGENTS.md).
+As convenções e as decisões de arquitetura — a regra do MVVM, como adicionar um
+módulo, o design system, as migrações de schema e o que não pode sair de
+`MainFlutterWindow.swift` — estão no [AGENTS.md](AGENTS.md) e nas regras por
+área, em [.claude/rules/](.claude/rules/).
 
 ---
 
 ## Testes
 
 ```bash
-flutter test
-flutter analyze
+./scripts/verificar            # scripts, analyze e testes
+./scripts/verificar --nativo   # também compila o app para macOS
 ```
 
 Além dos testes de unidade e de widget, há **goldens de conferência visual** —
@@ -461,13 +471,14 @@ texto do **Copiar diagnóstico** (Configurações → Aplicativo → Diagnóstic
 Para mandar código:
 
 1. Faça um fork e crie a sua branch a partir da `validation`.
-2. Antes de abrir a PR, rode `flutter analyze` e `flutter test` — a suíte só roda
+2. Antes de abrir a PR, rode `./scripts/verificar` — a suíte só roda
    no CI na promoção para a `main`, então é a sua máquina que segura a barra.
 3. Abra a PR para a **`validation`**. A label de versão (`bump:patch`,
    `bump:minor` ou `bump:major`) quem põe é o mantenedor.
 
 As convenções do projeto (arquitetura, regras de UI, por que cada decisão foi
-tomada) estão no [AGENTS.md](AGENTS.md) e em [docs/](docs/). A interface é em
+tomada) estão no [AGENTS.md](AGENTS.md), em [.claude/rules/](.claude/rules/) e em
+[docs/](docs/). A interface é em
 português do Brasil. Ao contribuir, você concorda em licenciar a sua
 contribuição sob a mesma GPL-3.0 do projeto.
 

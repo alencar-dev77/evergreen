@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/system/previous_app_focus_channel.dart';
+import '../../../home/presentation/viewmodels/hub_presence_view_model.dart';
 
 final accessibilityPermissionProvider =
     NotifierProvider<AccessibilityPermissionViewModel, bool>(
@@ -37,6 +38,8 @@ class AccessibilityPermissionViewModel extends Notifier<bool> {
   /// "ainda não" — quem atualiza o aviso de verdade é o [refresh] da próxima
   /// vez que a tela for aberta.
   Future<void> request() async {
+    final hub = ref.read(hubPresenceProvider.notifier)..waitForSystem();
     state = await PreviousAppFocusChannel.requestAccessibilityPermission();
+    if (state) hub.systemAnswered();
   }
 }

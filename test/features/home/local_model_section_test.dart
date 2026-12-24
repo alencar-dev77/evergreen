@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'already_introduced.dart';
 import '../../core/local_model/fake_lm_studio_http.dart';
 import '../focus/fake_focus_session_repository.dart';
 import '../pin/fake_clipboard_repository.dart';
@@ -47,7 +48,7 @@ void main() {
 
   Future<void> setUpWith(Map<String, Object> values) async {
     SharedPreferences.setMockInitialValues({
-      'app.onboarding_seen_build': AppInfo.readBuildStamp(),
+      ...alreadyIntroduced(),
       'app.user_name': 'Lucas',
       ...values,
     });

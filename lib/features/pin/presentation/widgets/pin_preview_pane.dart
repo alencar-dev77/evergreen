@@ -10,6 +10,7 @@ import '../../models/clipboard_item.dart';
 import '../../models/pin_image.dart';
 import '../../../../shared/utils/byte_size.dart';
 import 'pin_image_view.dart';
+import 'pin_list_item.dart';
 import '../../../../core/design/eg_tokens.dart';
 
 /// Coluna de preview do item selecionado.
@@ -28,7 +29,13 @@ class PinPreviewPane extends StatelessWidget {
     required this.onTogglePin,
     required this.onDelete,
     this.canCopy = true,
+    this.isRevealed = true,
+    this.onToggleReveal,
   });
+
+  /// `false` só no sigiloso com o olho fechado.
+  final bool isRevealed;
+  final VoidCallback? onToggleReveal;
 
   /// Há o que copiar — `false` numa imagem cujo arquivo não está mais no
   /// disco. O botão verde que não entrega seria uma promessa vazia; excluir
@@ -56,8 +63,11 @@ class PinPreviewPane extends StatelessWidget {
         children: [
           _header(context),
           const SizedBox(height: AppSpacing.lg),
-          _aliasField(context),
-          const SizedBox(height: AppSpacing.md),
+          // O sigiloso não fixa nem tem apelido: os dois o gravariam.
+          if (!item.isSensitive) ...[
+            _aliasField(context),
+            const SizedBox(height: AppSpacing.md),
+          ],
           Expanded(child: _contentCard(context)),
           const SizedBox(height: AppSpacing.xl),
           _actions(),
@@ -93,7 +103,8 @@ class PinPreviewPane extends StatelessWidget {
         const SizedBox(width: AppSpacing.sm),
         Expanded(
           child: Text(
-            '${item.type.label} · ${item.type.copied} '
+            '${item.isSensitive ? 'Sigiloso' : item.type.label} · '
+            '${item.type.copied} '
             '${RelativeTime.format(item.copiedAt)}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -101,17 +112,20 @@ class PinPreviewPane extends StatelessWidget {
           ),
         ),
         const SizedBox(width: AppSpacing.sm),
-        EgIconButton(
-          icon: EgIconData.star,
-          tooltip: item.isPinned ? 'Desafixar (⌘P)' : 'Fixar (⌘P)',
-          size: AppBadgeSizes.sm,
-          iconSize: AppIconSizes.xs,
-          color: item.isPinned
-              ? context.eg.colors.accent
-              : context.eg.colors.textSecondary,
-          hoverColor: context.eg.colors.accentLight,
-          onPressed: onTogglePin,
-        ),
+        if (item.isSensitive)
+          PinRevealButton(isRevealed: isRevealed, onPressed: onToggleReveal)
+        else
+          EgIconButton(
+            icon: EgIconData.star,
+            tooltip: item.isPinned ? 'Desafixar (⌘P)' : 'Fixar (⌘P)',
+            size: AppBadgeSizes.sm,
+            iconSize: AppIconSizes.xs,
+            color: item.isPinned
+                ? context.eg.colors.accent
+                : context.eg.colors.textSecondary,
+            hoverColor: context.eg.colors.accentLight,
+            onPressed: onTogglePin,
+          ),
       ],
     );
   }
@@ -119,6 +133,7 @@ class PinPreviewPane extends StatelessWidget {
   Widget _contentCard(BuildContext context) {
     final image = item.image;
     if (image != null) return _imageCard(context, image);
+    if (item.isSensitive) return _sensitiveCard(context);
 
     return Container(
       width: double.infinity,
@@ -134,6 +149,43 @@ class PinPreviewPane extends StatelessWidget {
           style: context.eg.text.bodyCompact.copyWith(height: 1.6),
         ),
       ),
+    );
+  }
+
+  /// O texto coberto pela máscara, ou à mostra com o olho aberto, e embaixo o
+  /// que acontece com ele.
+  ///
+  /// `Text`, e não `SelectableText`: um pedaço da senha copiado daqui sairia
+  /// sem a marca de sigiloso, e a captura o gravaria como um texto qualquer.
+  Widget _sensitiveCard(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: Container(
+            padding: const EdgeInsets.all(AppSpacing.xl),
+            decoration: BoxDecoration(
+              color: context.eg.colors.surface,
+              borderRadius: context.eg.shapes.controlAll,
+              border: context.eg.borderAll,
+            ),
+            child: SingleChildScrollView(
+              child: Text(
+                isRevealed ? item.content : ClipboardItem.mask,
+                semanticsLabel: isRevealed ? null : 'Texto escondido',
+                style: context.eg.text.bodyCompact.copyWith(height: 1.6),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Text(
+          'Não é gravado: some quando o Evergreen for encerrado.',
+          style: context.eg.text.footnote.copyWith(
+            color: context.eg.colors.textTertiary,
+          ),
+        ),
+      ],
     );
   }
 

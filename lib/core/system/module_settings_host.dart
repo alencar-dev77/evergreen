@@ -21,6 +21,21 @@ abstract interface class ModuleSettingsNotifier {
   /// engines: o registro é do lado nativo e é por engine, e o Hub desregistrar
   /// "os atalhos dele" não tiraria do sistema os que a janela 0 registrou.
   Future<void> setSuspended({required bool suspended});
+
+  /// Reuniões do Echo foram apagadas no banco: tire do disco o áudio delas.
+  ///
+  /// Quem varre é a janela 0, nunca o Hub: ela pode ter acabado de escrever o
+  /// áudio de uma reunião e ainda não o ter ligado à linha, e só ela sabe
+  /// disso.
+  Future<void> echoMeetingsRemoved();
+
+  /// O histórico do Pin foi apagado no banco: esqueça também os textos
+  /// sigilosos, que só existem na memória da janela 0.
+  Future<void> pinHistoryCleared();
+
+  /// A parede do Leaf foi trocada no banco — esvaziada, ou restaurada de um
+  /// backup: ponha os lembretes de acordo. Eles só existem na janela 0.
+  Future<void> leafWallReplaced();
 }
 
 /// O aviso indo pelo canal de janela — a implementação de verdade.
@@ -33,6 +48,15 @@ class ChannelModuleSettingsNotifier implements ModuleSettingsNotifier {
   @override
   Future<void> setSuspended({required bool suspended}) =>
       _send('suspend', suspended);
+
+  @override
+  Future<void> echoMeetingsRemoved() => _send('echo_meetings_removed');
+
+  @override
+  Future<void> pinHistoryCleared() => _send('pin_history_cleared');
+
+  @override
+  Future<void> leafWallReplaced() => _send('leaf_wall_replaced');
 
   Future<void> _send(String method, [Object? arguments]) async {
     // Quando quem pede **é** a janela 0, não há canal nenhum a atravessar.
@@ -70,8 +94,8 @@ class ChannelModuleSettingsNotifier implements ModuleSettingsNotifier {
 ///
 /// Unidirecional e registrado uma vez só — o mesmo arranjo (e as mesmas razões)
 /// do `EchoSummaryHost`. O que muda é o sentido do que trafega: aqui não volta
-/// resultado nenhum, só o aviso de que o disco mudou. Quem lê o disco é sempre
-/// o outro lado.
+/// resultado nenhum, só o aviso de que algo mudou no Hub. Quem lê o disco é
+/// sempre o outro lado.
 abstract final class ModuleSettingsHost {
   static const channel = WindowMethodChannel(
     'module_settings',
@@ -89,6 +113,9 @@ abstract final class ModuleSettingsHost {
   static Future<void> register({
     required Future<void> Function() onReapply,
     required Future<void> Function({required bool suspended}) onSuspendChanged,
+    required void Function() onEchoMeetingsRemoved,
+    required void Function() onPinHistoryCleared,
+    required Future<void> Function() onLeafWallReplaced,
   }) async {
     Future<void> dispatch(String method, Object? arguments) async {
       switch (method) {
@@ -96,6 +123,12 @@ abstract final class ModuleSettingsHost {
           await onReapply();
         case 'suspend':
           await onSuspendChanged(suspended: arguments! as bool);
+        case 'echo_meetings_removed':
+          onEchoMeetingsRemoved();
+        case 'pin_history_cleared':
+          onPinHistoryCleared();
+        case 'leaf_wall_replaced':
+          await onLeafWallReplaced();
         default:
           throw MissingPluginException('module_settings: $method');
       }

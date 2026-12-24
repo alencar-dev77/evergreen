@@ -8,15 +8,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/sqlite3.dart';
 
+import 'fake_module_settings_notifier.dart';
+
 void main() {
   late Database db;
   late Directory root;
   late BackupService service;
+  late FakeModuleSettingsNotifier notifier;
 
   setUp(() {
     db = sqlite3.openInMemory();
     AppDatabase.migrate(db);
 
+    notifier = FakeModuleSettingsNotifier();
     root = Directory.systemTemp.createTempSync('evergreen-backup-vm');
     service = BackupService(
       database: db,
@@ -31,7 +35,10 @@ void main() {
 
   ProviderContainer containerWith(BackupService backup) {
     final container = ProviderContainer(
-      overrides: [backupServiceProvider.overrideWithValue(backup)],
+      overrides: [
+        backupServiceProvider.overrideWithValue(backup),
+        moduleSettingsNotifierProvider.overrideWithValue(notifier),
+      ],
     );
     addTearDown(container.dispose);
     return container;
@@ -82,6 +89,9 @@ void main() {
     final state = container.read(backupViewModelProvider);
     expect(state.backups, hasLength(2));
     expect(state.message, startsWith('Backup restaurado'));
+
+    // E a janela 0 soube, para trocar os lembretes do Leaf.
+    expect(notifier.leafWallReplacements, 1);
   });
 
   test('sem nada escolhido, restaurar não faz nada', () {
@@ -94,6 +104,7 @@ void main() {
 
     expect(container.read(backupViewModelProvider).backups, hasLength(1));
     expect(container.read(backupViewModelProvider).message, isNull);
+    expect(notifier.leafWallReplacements, 0);
   });
 
   test('a lista vem do mais recente para o mais antigo', () {

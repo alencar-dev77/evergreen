@@ -24,7 +24,7 @@ class EchoAudioRef {
 /// Fixo, e não preferência: o número existe para o disco não crescer sem que
 /// ninguém perceba (uns 600 MB no ritmo de seis reuniões por dia), e quem
 /// quer uma reunião para sempre tem a estrela. A conta está em
-/// `docs/Ideis projeto/echo-audio-da-reuniao.md`.
+/// `docs/arquitetura/echo-audio-da-reuniao.md`.
 abstract final class EchoAudioRetention {
   static const days = 14;
 

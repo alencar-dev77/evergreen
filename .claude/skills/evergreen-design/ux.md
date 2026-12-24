@@ -45,6 +45,7 @@ Isso é uma inversão consciente do padrão típico de design de produto (que co
 | `⌘⌫` | Leaf | tira o cartão selecionado; os seguintes sobem uma vaga e a parede encolhe |
 | `⌘Z` | Leaf | devolve o último cartão apagado à vaga em que ele estava — enquanto o painel estiver aberto e houver vaga |
 | `⌘B` | Leaf | põe o cartão selecionado sob o vidro fosco, ou o tira (o olho do cartão, sob o mouse, faz o mesmo). Não `⌘H`, que esconde o aplicativo inteiro |
+| `⌘B` | Pin | mostra ou cobre o texto sigiloso selecionado (o olho da linha e do preview fazem o mesmo); sair do item cobre de novo. Copiar vale sem mostrar |
 | `espaço` (segurado) | Leaf | espia o cartão selecionado sob o vidro; soltar devolve o vidro — passar o mouse espia do mesmo jeito. Copiar pelo número vale sem espiar |
 | `⌘L` | Leaf | o cartão selecionado vira o seletor de lembrete (o sino do cartão, sob o mouse, faz o mesmo) |
 | `Enter` | seletor de lembrete | marca o horário que o campo entendeu — e só ele: o que não foi entendido fica na tela, com a prévia dizendo isso |
@@ -61,9 +62,11 @@ Isso é uma inversão consciente do padrão típico de design de produto (que co
 | `Enter` | Echo | a ação daquele estado: gravar, parar e transcrever, abrir no Hub |
 | `⌘.` | Echo | descarta a gravação em curso e joga o áudio fora |
 | `Esc` | Echo | fecha o painel; a gravação **continua** |
+| `⌘,` | Echo | abre o Hub nos ajustes do Echo, e não na última aba usada |
 | `space` | Hub, leitura do Echo | toca e pausa o áudio da reunião — só com a leitura aberta e a reunião com áudio; num campo de texto, espaço continua sendo espaço |
 | `←` `→` | Hub, leitura do Echo | volta e avança 10 s no áudio da reunião |
 | `⌘R` | Hub, leitura do Echo | o nome da reunião vira campo, com o texto todo selecionado — o mesmo `⌘R` do apelido do Pin; clicar no nome faz o mesmo |
+| `Enter` `Esc` | Hub, novidades | fecham as novidades, e não a janela; as duas contam como visto |
 | `Enter` | nome da reunião em edição | guarda o nome; vazio, a reunião volta ao nome de data e hora com que nasceu |
 | `Esc` | nome da reunião em edição | desfaz o que foi digitado, sem fechar a região de leitura |
 | `⌘F` | Hub, Echo | leva o teclado à busca de todas as reuniões — da aba de ajustes também, trocando para a das reuniões |
@@ -109,6 +112,11 @@ Quatro convenções que valem para qualquer painel novo:
   o texto que se quer acompanhar. Esc e o botão continuam fechando — o que sai é
   o fechamento que ninguém pediu. Um painel novo só ganha essa exceção se tiver
   conteúdo que muda sozinho enquanto a pessoa olha para outra coisa.
+- **As preferências também saem de cena quando se vai para outro aplicativo.**
+  O Hub se esconde, como no Esc, e o atalho o devolve na mesma tela. Ele fica
+  quando ainda serve para algo: leitura aberta (a reunião que se consulta
+  enquanto se escreve), diálogo, apresentação, novidades, versão nova ou permissão do
+  macOS em andamento. Abrir um painel por cima dele não conta como sair.
 - **Todo painel se arrasta.** Ele nasce no centro, e o centro às vezes é onde
   está o que se quer ver — a reunião atrás do Echo, o texto de onde se copia
   atrás do Pin. Era só o Echo, e os outros obrigavam a fechar para olhar. A
@@ -257,5 +265,6 @@ Nada é apagado por desligar. Religar devolve o histórico como ele ficou — é
 
 ## Onboarding e primeira execução
 
+- A apresentação de boas-vindas e as novidades são as duas exceções decididas, e as regras delas estão em `anti-patterns.md` (Estrutura e layout). O que segue vale para o resto.
 - Onboarding, quando necessário, é mínimo — idealmente resolvido dentro do próprio fluxo real de uso (ex: um empty state com uma única sugestão de ação) em vez de um carrossel de telas explicativas antes de deixar a pessoa usar o app.
 - Se um passo de configuração inicial for genuinamente necessário (ex: conceder uma permissão do macOS), ele deve ser pontual, específico e sair do caminho assim que resolvido — nunca uma sequência longa de telas "de boas-vindas" com ilustrações.

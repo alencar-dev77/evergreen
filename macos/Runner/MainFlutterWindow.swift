@@ -128,7 +128,7 @@ class MainFlutterWindow: NSPanel {
     RegisterGeneratedPlugins(registry: controller)
     LaunchAtLoginChannel.register(with: controller.engine.binaryMessenger)
     PreviousAppFocusChannel.register(with: controller.engine.binaryMessenger)
-    HubWindowChannel.register(with: controller.engine.binaryMessenger)
+    HubWindowChannel.register(with: controller.engine.binaryMessenger, isOverlay: isOverlay)
     OverlayWindowChannel.register(with: controller.engine.binaryMessenger)
     PasteboardWatcherChannel.register(with: controller.engine.binaryMessenger)
     SleepAssertionChannel.register(with: controller.engine.binaryMessenger)
@@ -141,6 +141,9 @@ class MainFlutterWindow: NSPanel {
     // a janela 0 manda o que está rodando —, mas só a janela 0 atende os
     // botões dela.
     NotchIslandChannel.register(with: controller.engine.binaryMessenger, isOverlay: isOverlay)
+    // Quem liga é a janela 0, onde corre o cronômetro do Focus; o Hub também
+    // precisa desligar, antes de desinstalar.
+    DoNotDisturbChannel.register(with: controller.engine.binaryMessenger)
     // Quem chama é o Hub, onde mora a confirmação; o processo inteiro termina
     // dentro do método, então não importa de qual engine o pedido vem.
     UninstallChannel.register(with: controller.engine.binaryMessenger)
@@ -167,7 +170,7 @@ class MainFlutterWindow: NSPanel {
   /// aceita `arguments` e `hiddenAtLaunch`, e o `WindowController` do Dart só
   /// expõe `show`/`hide`. Não há caminho em Flutter puro: `window_manager` age
   /// sobre a janela principal, que aqui é o overlay do Pin. Ver
-  /// `docs/Ideis projeto/sugestoes-futuras-migracao-nativa.md`.
+  /// `docs/ideias/sugestoes-futuras-migracao-nativa.md`.
   ///
   /// Vale para qualquer sub-janela porque hoje só existe uma (o Hub). Quando
   /// aparecer uma segunda, a geometria precisará vir do lado Dart, por canal.
@@ -398,6 +401,7 @@ enum OverlayWindowChannel {
       return
     }
 
+    DoNotDisturbChannel.panelOpened()
     WindowSelection.giveKeyboard(to: panel)
 
     result(nil)
@@ -551,8 +555,13 @@ enum HubWindowChannel {
   /// Hub é destruído ao ser fechado.
   private static weak var window: NSWindow?
 
-  static func register(with messenger: FlutterBinaryMessenger) {
+  /// O canal do engine do Hub — é a ele, e não à janela 0, que se avisa que o
+  /// aplicativo saiu da frente. Trocado a cada Hub que nasce.
+  private static var hubChannel: FlutterMethodChannel?
+
+  static func register(with messenger: FlutterBinaryMessenger, isOverlay: Bool) {
     let channel = FlutterMethodChannel(name: channelName, binaryMessenger: messenger)
+    if !isOverlay { hubChannel = channel }
 
     channel.setMethodCallHandler { call, result in
       switch call.method {
@@ -569,6 +578,49 @@ enum HubWindowChannel {
         result(FlutterMethodNotImplemented)
       }
     }
+  }
+
+  /// Margem para o macOS terminar uma troca de foco antes de ela contar como
+  /// saída — a mesma do `EgOverlayShell`, e pelo mesmo motivo.
+  private static let leaveGracePeriod: TimeInterval = 0.15
+
+  /// Avisa o Hub quando o Evergreen sai da frente (#194).
+  ///
+  /// Daqui, e não do `AppLifecycleState` do Flutter: o engine do Hub só sabe
+  /// que o aplicativo está ativo se vir a ativação acontecer, e um Hub que
+  /// nasce com o Evergreen já na frente — a primeira abertura, ou logo depois
+  /// do botão vermelho — se acharia inativo e nunca notaria a saída.
+  ///
+  /// O aviso é só isso, um aviso: quem decide se a janela sai é o Dart, que
+  /// sabe o que está aberto nela. O que se resolve aqui é o que só o AppKit
+  /// vê: janela fora da tela e seletor de pasta aberto, que é do próprio Hub.
+  ///
+  /// `static let` para registrar uma vez só, por mais Hubs que nasçam.
+  private static let leaveObserver: NSObjectProtocol =
+    NotificationCenter.default.addObserver(
+      forName: NSApplication.didResignActiveNotification,
+      object: nil,
+      queue: .main
+    ) { _ in
+      DispatchQueue.main.asyncAfter(deadline: .now() + leaveGracePeriod) {
+        guard !NSApp.isActive, NSApp.modalWindow == nil, window?.isVisible == true
+        else { return }
+
+        hubChannel?.invokeMethod("onAppLeft", arguments: nil)
+      }
+    }
+
+  /// O `⌘Q` com o Hub selecionado: pede a ele que se esconda (#196).
+  ///
+  /// Só com o Hub selecionado. A tecla chega aqui também com um painel da
+  /// janela 0 na mão, e ali ela não faz nada: quem fecha um painel é o Esc.
+  ///
+  /// Quem esconde é o Dart, que larga o foco antes — é o que guarda o campo em
+  /// edição.
+  static func requestClose() {
+    guard window?.isKeyWindow == true else { return }
+
+    hubChannel?.invokeMethod("onCloseRequested", arguments: nil)
   }
 
   /// Quanto a janela já cresceu para caber a região de leitura.
@@ -713,6 +765,7 @@ enum HubWindowChannel {
     widthDebt = 0
     originDebt = 0
     animatedFrame = nil
+    _ = leaveObserver
     moveToActiveDisplay()
   }
 
@@ -914,6 +967,16 @@ enum PasteboardWatcherChannel {
         }
         result(nil)
 
+      case "writeSensitive":
+        if writeSensitive(call.arguments as? String) {
+          result(nil)
+        } else {
+          result(FlutterError(
+            code: "write_failed",
+            message: "A área de transferência recusou o texto.",
+            details: nil))
+        }
+
       case "writeImage":
         if writeImage(atPath: call.arguments as? String) {
           result(nil)
@@ -998,6 +1061,9 @@ enum PasteboardWatcherChannel {
     case .text(let content):
       activeChannel?.invokeMethod("onCopy", arguments: content)
 
+    case .sensitive(let content):
+      activeChannel?.invokeMethod("onCopySensitive", arguments: content)
+
     case .image(let snapshot):
       imageQueue.async {
         let payload = PinImageCapture.process(snapshot)
@@ -1017,6 +1083,27 @@ enum PasteboardWatcherChannel {
 
   /// Qual cópia é a de agora — ver [emitCurrentContent].
   private static var generation = 0
+
+  /// Põe de volta um texto sigiloso, **marcado como sigiloso**: sem a marca,
+  /// copiar pelo Pin entregaria a senha a outro aplicativo de histórico, e o
+  /// gerenciador de senhas tinha pedido para ninguém a guardar.
+  ///
+  /// Marca a própria escrita como conhecida, como o [writeImage].
+  private static func writeSensitive(_ content: String?) -> Bool {
+    guard let content = content else { return false }
+
+    let item = NSPasteboardItem()
+    item.setString(content, forType: .string)
+    item.setString("", forType: PinImageCapture.concealed)
+
+    let pasteboard = NSPasteboard.general
+    pasteboard.clearContents()
+    guard pasteboard.writeObjects([item]) else { return false }
+
+    lastChangeCount = pasteboard.changeCount
+    generation += 1
+    return true
+  }
 
   /// Põe a imagem do arquivo na área de transferência — a imagem em si, e não
   /// o caminho: colar num e-mail traria o arquivo como anexo, e numa conversa,
@@ -1288,7 +1375,11 @@ final class PinImageProvider: NSObject, NSPasteboardItemDataProvider {
 /// 1. **O que se pediu para não guardar não é guardado.** Gerenciador de
 ///    senha e app que copia algo de passagem marcam a cópia
 ///    (`org.nspasteboard.ConcealedType` e as irmãs); uma imagem assim — o QR
-///    de uma chave, uma captura sigilosa — não vira arquivo em disco.
+///    de uma chave, uma captura sigilosa — não vira arquivo em disco. O texto
+///    com a marca de sigilo segue por um caminho à parte
+///    ([Snapshot.sensitive]): o Dart o mantém só na memória. Só essa marca: as
+///    outras duas são de texto de passagem, como o de um expansor, que não é
+///    segredo e continua entrando.
 /// 2. **Um arquivo de imagem copiado no Finder.** O Finder põe a URL do
 ///    arquivo, não a imagem — os bytes são lidos do disco, no formato em que
 ///    estão. Vem com o nome e o caminho.
@@ -1315,8 +1406,10 @@ enum PinImageCapture {
 
   private static let chromiumSource = NSPasteboard.PasteboardType("org.chromium.source-url")
 
+  static let concealed = NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType")
+
   private static let doNotKeep: Set<String> = [
-    "org.nspasteboard.ConcealedType",
+    concealed.rawValue,
     "org.nspasteboard.TransientType",
     "org.nspasteboard.AutoGeneratedType",
   ]
@@ -1325,6 +1418,8 @@ enum PinImageCapture {
   enum Snapshot {
     case nothing
     case text(String)
+    /// Texto que o aplicativo de origem marcou como sigiloso.
+    case sensitive(String)
     case image(Pending)
   }
 
@@ -1339,6 +1434,7 @@ enum PinImageCapture {
   static func snapshot(of pasteboard: NSPasteboard) -> Snapshot {
     let types = Set((pasteboard.types ?? []).map(\.rawValue))
     let text = cleaned(pasteboard.string(forType: .string))
+    let isConcealed = types.contains(concealed.rawValue)
 
     if let file = imageFile(in: pasteboard) {
       guard types.isDisjoint(with: doNotKeep) else { return .nothing }
@@ -1347,14 +1443,15 @@ enum PinImageCapture {
 
     let source = sourceURL(in: pasteboard, text: text)
     let bare = text.trimmingCharacters(in: .whitespacesAndNewlines)
-    if !bare.isEmpty && bare != source { return .text(text) }
+    if !bare.isEmpty && bare != source { return isConcealed ? .sensitive(text) : .text(text) }
 
     if let (data, ext) = rawImage(in: pasteboard) {
       guard types.isDisjoint(with: doNotKeep) else { return .nothing }
       return .image(Pending(fileURL: nil, data: data, ext: ext, source: source))
     }
 
-    return text.isEmpty ? .nothing : .text(text)
+    if text.isEmpty { return .nothing }
+    return isConcealed ? .sensitive(text) : .text(text)
   }
 
   /// Ler, normalizar, medir e tirar o hash — fora da thread principal.

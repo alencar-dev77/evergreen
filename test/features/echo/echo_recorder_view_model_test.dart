@@ -9,12 +9,14 @@ import 'package:evergreen/features/echo/models/meeting_segment.dart';
 import 'package:evergreen/features/echo/models/voice_separation.dart';
 import 'package:evergreen/features/echo/presentation/viewmodels/echo_recorder_state.dart';
 import 'package:evergreen/features/echo/presentation/viewmodels/echo_recorder_view_model.dart';
+import 'package:evergreen/features/home/presentation/viewmodels/hub_presence_view_model.dart';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqlite3/sqlite3.dart';
 
+import '../home/backup_fixture.dart';
 import 'fake_echo_channel.dart';
 import 'fake_echo_audio.dart';
 
@@ -56,6 +58,9 @@ void main() {
         echoAudioStoreProvider.overrideWithValue(audio = FakeEchoAudioStore()),
         echoPlayerProvider.overrideWithValue(FakeEchoPlayer()),
         echoRepositoryProvider.overrideWithValue(SqliteEchoRepository(db)),
+        backupServiceProvider.overrideWithValue(
+          temporaryBackupService(database: db),
+        ),
         clockProvider.overrideWithValue(DateTime.now),
       ],
     );
@@ -118,10 +123,10 @@ void main() {
     await viewModel().stopAndTranscribe();
 
     expect(state().phase, EchoPhase.failed);
-    // A varredura da abertura seguinte apaga as faixas cruas, e nenhum
-    // caminho as transcreve de novo: prometer o áudio seria mentir.
+    // As faixas cruas saem ali mesmo, e nenhum caminho as transcreve de novo:
+    // prometer o áudio seria mentir.
     expect(state().errorMessage, contains('não fica guardado'));
-    expect(channel.deletedAudio, isEmpty);
+    expect(channel.deletedAudio, ['/tmp/mic.caf', '/tmp/sistema.caf']);
     expect(SqliteEchoRepository(db).loadAll(), isEmpty);
   });
 
@@ -133,6 +138,7 @@ void main() {
 
     expect(state().phase, EchoPhase.failed);
     expect(state().isBusy, isFalse);
+    expect(channel.deletedAudio, ['/tmp/mic.caf', '/tmp/sistema.caf']);
 
     // E dá para gravar de novo.
     channel.transcribeThrows = null;
@@ -169,6 +175,86 @@ void main() {
 
     expect(state().isRecording, isFalse);
     expect(state().phase, EchoPhase.done);
+  });
+
+  group('encerrar o app', () {
+    test('sem reunião em curso, pode fechar na hora', () async {
+      expect(await viewModel().finishBeforeQuit(), isTrue);
+      expect(state().phase, EchoPhase.idle);
+    });
+
+    test('gravando, para, transcreve e guarda antes de fechar', () async {
+      channel.transcribeGate = Completer<void>();
+      await viewModel().start();
+
+      var answered = false;
+      final closing = viewModel().finishBeforeQuit().then((canQuit) {
+        answered = true;
+        return canQuit;
+      });
+      await Future<void>.delayed(Duration.zero);
+      expect(answered, isFalse);
+      expect(state().phase, EchoPhase.transcribing);
+      expect(state().isQuitting, isTrue);
+
+      channel.transcribeGate!.complete();
+      expect(await closing, isTrue);
+      expect(SqliteEchoRepository(db).loadAll(), hasLength(1));
+      expect(state().isQuitting, isFalse);
+    });
+
+    test('transcrevendo, espera a transcrição que já corria', () async {
+      channel.transcribeGate = Completer<void>();
+      await viewModel().start();
+      final stopping = viewModel().stopAndTranscribe();
+      await Future<void>.delayed(Duration.zero);
+
+      final closing = viewModel().finishBeforeQuit();
+      channel.transcribeGate!.complete();
+
+      expect(await closing, isTrue);
+      expect(SqliteEchoRepository(db).loadAll(), hasLength(1));
+      await stopping;
+    });
+
+    test('a reunião que não saiu segura o app aberto', () async {
+      await viewModel().start();
+      channel.transcribeThrows = StateError('disco cheio');
+
+      expect(await viewModel().finishBeforeQuit(), isFalse);
+      expect(state().phase, EchoPhase.failed);
+
+      // O painel que abre em seguida mostra o motivo; o de depois recomeça.
+      await viewModel().prepareForOpen();
+      expect(state().errorMessage, isNotNull);
+
+      // O motivo já foi dito: pedir de novo fecha.
+      expect(await viewModel().finishBeforeQuit(), isTrue);
+
+      await viewModel().prepareForOpen();
+      expect(state().phase, EchoPhase.idle);
+    });
+
+    test(
+      'a reunião que saiu vazia segura o app aberto, e diz por quê',
+      () async {
+        channel
+          ..segments = const []
+          ..stopped = const RecordingFiles(
+            micPath: '/tmp/mic.caf',
+            systemPath: '/tmp/system.caf',
+            durationMs: 60000,
+          );
+        await viewModel().start();
+
+        expect(await viewModel().finishBeforeQuit(), isFalse);
+        await viewModel().prepareForOpen();
+        expect(state().errorMessage, contains('Nenhuma das faixas gravou som'));
+
+        // O motivo já foi dito: pedir de novo fecha.
+        expect(await viewModel().finishBeforeQuit(), isTrue);
+      },
+    );
   });
 
   test('gravar duas vezes antes da resposta pede uma gravação só', () async {
@@ -249,6 +335,18 @@ void main() {
     await viewModel().requestScreenRecording();
     expect(channel.requested, ['microphone', 'screenRecording']);
     expect(state().capabilities.canRecord, isTrue);
+  });
+
+  test('o Hub espera na tela enquanto a permissão não é dada', () async {
+    // O sistema responde "ainda não" na hora, com a pessoa a caminho dos
+    // Ajustes: sair do Evergreen ali não pode levar a janela junto (#194).
+    channel.answer = PermissionStatus.denied;
+    await viewModel().requestScreenRecording();
+    expect(container.read(hubPresenceProvider), isTrue);
+
+    channel.answer = PermissionStatus.granted;
+    await viewModel().requestMicrophone();
+    expect(container.read(hubPresenceProvider), isFalse);
   });
 
   test('permissão negada muda o verbo do botão para os Ajustes', () {
@@ -599,6 +697,73 @@ void main() {
       },
     );
 
+    test('apagada com o app aberto, a reunião leva o áudio na hora', () async {
+      channel.onArchive = (destination) =>
+          audio.files.add(destination.split('/').last);
+      await viewModel().start();
+      await viewModel().stopAndTranscribe();
+      expect(audio.files, hasLength(1));
+
+      SqliteEchoRepository(db).delete(state().lastMeeting!.id!);
+      viewModel().sweepAudio();
+
+      expect(audio.files, isEmpty);
+    });
+
+    test('varrer durante a transcrição espera ela acabar', () async {
+      audio.files.add('orfa.m4a');
+      channel.onArchive = (destination) {
+        audio.files.add(destination.split('/').last);
+        // O arquivo já existe e a linha ainda não aponta para ele.
+        viewModel().sweepAudio();
+      };
+
+      await viewModel().start();
+      await viewModel().stopAndTranscribe();
+
+      expect(audio.files, {state().lastMeeting!.audioFile});
+    });
+
+    test('o áudio vence com o app aberto', () {
+      var now = DateTime(2026, 8, 5, 10);
+      final timed = ProviderContainer(
+        overrides: [
+          echoChannelProvider.overrideWithValue(channel),
+          sharedPreferencesProvider.overrideWithValue(preferences),
+          echoAudioStoreProvider.overrideWithValue(audio),
+          echoRepositoryProvider.overrideWithValue(SqliteEchoRepository(db)),
+          backupServiceProvider.overrideWithValue(
+            temporaryBackupService(database: db),
+          ),
+          clockProvider.overrideWithValue(() => now),
+        ],
+      );
+      addTearDown(timed.dispose);
+      channel.onArchive = (destination) =>
+          audio.files.add(destination.split('/').last);
+
+      fakeAsync((async) {
+        final recorder = timed.read(echoRecorderViewModelProvider.notifier);
+        unawaited(recorder.initialize());
+        unawaited(recorder.start());
+        async.flushMicrotasks();
+        unawaited(recorder.stopAndTranscribe());
+        async.flushMicrotasks();
+        expect(audio.files, hasLength(1));
+
+        now = DateTime(2026, 8, 18, 23);
+        async.elapse(const Duration(hours: 1));
+        expect(audio.files, hasLength(1));
+
+        now = DateTime(2026, 8, 19, 1);
+        async.elapse(const Duration(hours: 1));
+        expect(audio.files, isEmpty);
+        expect(SqliteEchoRepository(db).loadAll(), hasLength(1));
+
+        timed.dispose();
+      });
+    });
+
     test('a cópia que falha não derruba a reunião', () async {
       channel.failArchive = true;
 
@@ -610,14 +775,14 @@ void main() {
       expect(channel.deletedAudio, isNotEmpty);
     });
 
-    test('sem fala reconhecida, nada é guardado para ouvir', () async {
+    test('sem fala reconhecida, nada é guardado e as faixas saem', () async {
       channel.segments = const [];
 
       await viewModel().start();
       await viewModel().stopAndTranscribe();
 
       expect(channel.archivedTo, isNull);
-      expect(channel.deletedAudio, isEmpty);
+      expect(channel.deletedAudio, ['/tmp/mic.caf', '/tmp/sistema.caf']);
     });
   });
 }

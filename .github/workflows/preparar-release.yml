@@ -14,8 +14,8 @@ name: Preparar release
 # tag `v<versão>+<build>`, e a `main` herda na promoção, como já acontece com o
 # semver. É essa tag que o `./scripts/release` confere e na qual publica o `.dmg`.
 #
-# O botão só aparece depois que este arquivo chegar na branch padrão (`main`):
-# é regra do GitHub pra `workflow_dispatch`. Até lá, use o script:
+# O botão aparece porque este arquivo está na branch padrão (`validation`): é
+# regra do GitHub pra `workflow_dispatch`. Com o Actions fora do ar, o script:
 #   ./scripts/bump_version --build --push
 on:
   workflow_dispatch:

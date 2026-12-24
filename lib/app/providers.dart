@@ -12,6 +12,7 @@ import '../core/system/uninstall_service.dart';
 import '../core/system/update_notifier.dart';
 import '../core/system/update_service.dart';
 import '../core/storage/backup_service.dart';
+import '../core/storage/safety_copy_index.dart';
 import '../core/storage/disk_usage_service.dart';
 import '../core/storage/export_service.dart';
 import '../core/window/overlay_panel.dart';
@@ -36,6 +37,7 @@ import '../features/focus/data/focus_session_repository.dart';
 import '../features/focus/data/focus_settings_repository.dart';
 import '../core/app_info.dart';
 import '../core/diagnostics/log_store.dart';
+import '../core/system/do_not_disturb_service.dart';
 import '../core/system/previous_app_focus_channel.dart';
 import '../features/home/data/diagnostics_service.dart';
 import '../features/home/data/license_catalog.dart';
@@ -43,6 +45,7 @@ import '../features/home/data/app_settings_repository.dart';
 import '../features/home/data/hub_intro_repository.dart';
 import '../features/home/data/module_settings_repository.dart';
 import '../features/home/data/onboarding_repository.dart';
+import '../features/home/data/release_highlights_repository.dart';
 import '../features/leaf/data/leaf_repository.dart';
 import '../features/nest/data/nest_channel.dart';
 import '../features/nest/data/nest_file_service.dart';
@@ -190,6 +193,12 @@ final onboardingRepositoryProvider = Provider<OnboardingRepository>(
   (ref) => OnboardingRepository(ref.watch(sharedPreferencesProvider)),
 );
 
+final releaseHighlightsRepositoryProvider =
+    Provider<ReleaseHighlightsRepository>(
+      (ref) =>
+          ReleaseHighlightsRepository(ref.watch(sharedPreferencesProvider)),
+    );
+
 /// Assinatura da build instalada, lida uma vez por engine.
 ///
 /// É um provider, e não uma chamada direta a [AppInfo.readBuildStamp], para o
@@ -218,6 +227,10 @@ final pinImageJanitorProvider = Provider<PinImageJanitor>(
   (ref) => PinImageJanitor(
     repository: ref.watch(clipboardRepositoryProvider),
     store: ref.watch(pinImageStoreProvider),
+    safetyCopies: SafetyCopyIndex(
+      () => ref.read(backupServiceProvider),
+      (copy) => SqliteClipboardRepository(copy).imageFiles(),
+    ).load,
   ),
 );
 
@@ -317,6 +330,10 @@ final echoAudioJanitorProvider = Provider<EchoAudioJanitor>(
   (ref) => EchoAudioJanitor(
     repository: ref.watch(echoRepositoryProvider),
     store: ref.watch(echoAudioStoreProvider),
+    safetyCopies: SafetyCopyIndex(
+      () => ref.read(backupServiceProvider),
+      (copy) => SqliteEchoRepository(copy).audioRefs(),
+    ).load,
   ),
 );
 
@@ -440,7 +457,10 @@ final trackSummarizerProvider = Provider<TrackSummarizer>(
 
 /// O parágrafo já escrito de cada dia, no plist — ver [TrackSummaryCache].
 final trackSummaryCacheProvider = Provider<TrackSummaryCache>(
-  (ref) => TrackSummaryCache(ref.watch(sharedPreferencesProvider)),
+  (ref) => TrackSummaryCache(
+    ref.watch(sharedPreferencesProvider),
+    clock: ref.watch(clockProvider),
+  ),
 );
 
 /// As notificações locais — ver `NotificationChannel.swift`.
@@ -486,6 +506,11 @@ final sleepAssertionServiceProvider = Provider<SleepAssertionService>(
 /// do bloqueio sem engolir o teclado de quem roda a suíte.
 final keyboardLockServiceProvider = Provider<KeyboardLockService>(
   (ref) => NativeKeyboardLockService(),
+);
+
+/// O Não Perturbe do macOS, que o Focus liga durante o foco.
+final doNotDisturbServiceProvider = Provider<DoNotDisturbService>(
+  (ref) => NativeDoNotDisturbService(),
 );
 
 final awakeSessionRepositoryProvider = Provider<AwakeSessionRepository>(

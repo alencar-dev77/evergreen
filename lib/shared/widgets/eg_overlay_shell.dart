@@ -213,6 +213,7 @@ class _EgOverlayShellState extends State<EgOverlayShell>
     _hadNotch = OverlayWindow.instance.notchAnchor.value != null;
     if (_hadNotch) _notchReveal.forward(from: 0);
     OverlayWindow.instance.notchAnchor.addListener(_onNotchAnchor);
+    OverlayWindow.instance.keyboardLent.addListener(_onKeyboardLent);
   }
 
   bool _hadNotch = false;
@@ -227,6 +228,7 @@ class _EgOverlayShellState extends State<EgOverlayShell>
   void dispose() {
     FocusManager.instance.removeListener(_onFocusChanged);
     OverlayWindow.instance.notchAnchor.removeListener(_onNotchAnchor);
+    OverlayWindow.instance.keyboardLent.removeListener(_onKeyboardLent);
     windowManager.removeListener(this);
     _fallback.dispose();
     _scope.dispose();
@@ -300,8 +302,39 @@ class _EgOverlayShellState extends State<EgOverlayShell>
     }
   }
 
+  /// O teclado foi tomado durante um empréstimo — ver
+  /// `OverlayWindow.keyboardLent`.
+  bool _lostToLoan = false;
+
+  /// O fim do empréstimo: o teclado volta, ou o painel fecha se a pessoa saiu.
+  ///
+  /// Volta pelo caminho do mouse, e pela mesma razão: não é uma abertura, e
+  /// refazer a entrada piscaria o painel e tiraria o cursor do campo.
+  Future<void> _onKeyboardLent() async {
+    final window = OverlayWindow.instance;
+    if (window.keyboardLent.value || !_lostToLoan) return;
+    _lostToLoan = false;
+
+    if (!window.visible.value || window.isPanelHidden.value) return;
+    if (window.leftDuringLoan) {
+      if (widget.dismissOnBlur) widget.onClose();
+      return;
+    }
+
+    _focusFromHover = true;
+    if (!await OverlayWindowChannel.takeKeyboardOnHover()) {
+      _focusFromHover = false;
+    }
+  }
+
   @override
   void onWindowFocus() {
+    if (OverlayWindow.instance.keyboardLent.value) {
+      _lostToLoan = false;
+      _recoverFocus();
+      return;
+    }
+
     if (_focusFromHover) {
       _focusFromHover = false;
       _recoverFocus();
@@ -322,6 +355,10 @@ class _EgOverlayShellState extends State<EgOverlayShell>
   void onWindowBlur() {
     _hoverAsked = false;
     _focusFromHover = false;
+    if (OverlayWindow.instance.keyboardLent.value) {
+      _lostToLoan = true;
+      return;
+    }
     unawaited(_handleBlur());
   }
 

@@ -2,13 +2,17 @@ import 'package:evergreen/app/providers.dart';
 import 'package:evergreen/core/app_info.dart';
 import 'package:evergreen/core/storage/backup_service.dart';
 import 'package:evergreen/core/storage/disk_usage_service.dart';
+import 'package:evergreen/core/system/do_not_disturb_service.dart';
 import 'package:evergreen/core/system/uninstall_service.dart';
 import 'package:evergreen/core/system/update_service.dart';
 import 'package:evergreen/core/window/hub_destination.dart';
 import 'package:evergreen/core/design/app_theme.dart';
 import 'package:evergreen/features/home/models/evergreen_module.dart';
+import 'package:evergreen/features/home/presentation/viewmodels/onboarding_view_model.dart';
+import 'package:evergreen/features/home/presentation/viewmodels/updates_view_model.dart';
 import 'package:evergreen/features/home/presentation/views/app_settings_view.dart';
 import 'package:evergreen/features/home/presentation/views/hub_view.dart';
+import 'package:evergreen/features/home/presentation/widgets/hub_onboarding.dart';
 import 'package:evergreen/features/home/presentation/widgets/backup_list.dart';
 import 'package:evergreen/features/home/presentation/widgets/hub_update.dart';
 import 'package:evergreen/features/pin/presentation/views/pin_settings_view.dart';
@@ -23,6 +27,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'already_introduced.dart';
+import '../focus/fake_do_not_disturb_service.dart';
 import '../focus/fake_focus_session_repository.dart';
 import 'backup_fixture.dart';
 import 'fake_diagnostics_service.dart';
@@ -37,15 +43,16 @@ void main() {
   late FakeDiskUsageService disk;
   late FakeDiagnosticsService diagnostics;
   late _FakeUninstallService uninstall;
+  late FakeDoNotDisturbService doNotDisturb;
   late FakeUpdateService updates;
 
   setUp(() async {
     // Duas chaves, dois caminhos de primeira vez que este teste não quer: a
     // apresentação de boas-vindas (que espera seis cliques em "Próximo") e a
     // pergunta do nome (que leva o Hub para a tela do aplicativo). Aqui o app
-    // já foi apresentado nesta build e já sabe com quem fala.
+    // já foi apresentado e já sabe com quem fala.
     SharedPreferences.setMockInitialValues({
-      'app.onboarding_seen_build': AppInfo.readBuildStamp(),
+      ...alreadyIntroduced(),
       'app.user_name': 'Lucas',
     });
     preferences = await SharedPreferences.getInstance();
@@ -63,6 +70,7 @@ void main() {
     disk = FakeDiskUsageService();
     diagnostics = FakeDiagnosticsService();
     uninstall = _FakeUninstallService();
+    doNotDisturb = FakeDoNotDisturbService();
     updates = FakeUpdateService();
   });
 
@@ -92,6 +100,7 @@ void main() {
           diagnosticsServiceProvider.overrideWithValue(diagnostics),
           // A de verdade encerra o processo — e a suíte junto.
           uninstallServiceProvider.overrideWithValue(uninstall),
+          doNotDisturbServiceProvider.overrideWithValue(doNotDisturb),
           updateServiceProvider.overrideWithValue(updates),
         ],
         child: MaterialApp(theme: AppTheme.build(), home: const HubView()),
@@ -119,6 +128,49 @@ void main() {
     // O atalho que abre esta janela finalmente tem onde ser ensinado.
     expect(find.text('Abrir preferências'), findsOneWidget);
     expect(find.textContaining('Evergreen v'), findsOneWidget);
+  });
+
+  testWidgets('"Ver apresentação" a abre, e o Esc devolve a tela', (
+    tester,
+  ) async {
+    await pumpHub(tester);
+    await tester.tap(find.text('Aplicativo'));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Ver apresentação'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ver apresentação'));
+    await tester.pumpAndSettle();
+    expect(find.byType(HubOnboarding), findsOneWidget);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.byType(HubOnboarding), findsNothing);
+    expect(find.byType(AppSettingsView), findsOneWidget);
+  }, skip: !FeatureFlags.onboarding);
+
+  testWidgets('a versão nova passa à frente da apresentação aberta', (
+    tester,
+  ) async {
+    updates.current = const UpdateState(
+      available: true,
+      phase: UpdatePhase.available,
+      version: '9.9.9',
+    );
+    await pumpHub(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(HubView)),
+    );
+    container.read(onboardingViewModelProvider.notifier).open();
+    container.read(updatePresentationProvider.notifier).open();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(HubUpdate), findsOneWidget);
+    expect(find.byType(HubOnboarding), findsNothing);
+
+    await tester.tap(find.text('Agora não'));
+    await tester.pumpAndSettle();
+    expect(find.byType(HubOnboarding), findsOneWidget);
   });
 
   testWidgets('voltar para um módulo troca o painel', (tester) async {
@@ -602,6 +654,41 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      expect(uninstall.calls, 1);
+      expect(doNotDisturb.calls, [
+        'off',
+      ], reason: 'sem o app, ninguém mais desligaria o que o Focus ligou');
+    });
+
+    testWidgets('com o Não Perturbe preso, avisa antes de desinstalar', (
+      tester,
+    ) async {
+      doNotDisturb.offResult = DoNotDisturbResult.accessibility;
+      await openAppSettings(tester);
+
+      Future<void> uninstallAndConfirm() async {
+        await tester.tap(find.text('Desinstalar').last);
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.descendant(
+            of: find.byType(EgConfirmDialog),
+            matching: find.text('Desinstalar'),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await uninstallAndConfirm();
+      expect(find.text('O Não Perturbe continua ligado'), findsOneWidget);
+      expect(uninstall.calls, 0);
+
+      await tester.tap(find.text('Cancelar'));
+      await tester.pumpAndSettle();
+      expect(uninstall.calls, 0);
+
+      await uninstallAndConfirm();
+      await tester.tap(find.text('Desinstalar assim mesmo'));
+      await tester.pumpAndSettle();
       expect(uninstall.calls, 1);
     });
 

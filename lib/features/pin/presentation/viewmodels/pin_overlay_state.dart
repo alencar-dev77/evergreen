@@ -24,6 +24,7 @@ class PinOverlayState {
     required this.selectedIndex,
     required this.isLoading,
     required this.generatedTaxId,
+    required this.revealedId,
     required Map<int, PinQuickShortcut> shortcutsByItemId,
   }) : _shortcutsByItemId = shortcutsByItemId;
 
@@ -40,6 +41,7 @@ class PinOverlayState {
     int selectedIndex = -1,
     bool isLoading = true,
     String? generatedTaxId,
+    int? revealedId,
   }) {
     final pinned = <ClipboardItem>[];
     final recent = <ClipboardItem>[];
@@ -52,6 +54,12 @@ class PinOverlayState {
     _assignShortcuts(pinned, PinShortcutGroup.pinned, shortcuts);
     _assignShortcuts(recent, PinShortcutGroup.recent, shortcuts);
 
+    // O olho aberto vale enquanto a seleção estiver no item: sair dele, por
+    // tecla, clique ou busca, esconde o texto de novo.
+    final selectedId = selectedIndex >= 0 && selectedIndex < results.length
+        ? results[selectedIndex].id
+        : null;
+
     return PinOverlayState._(
       results: results,
       pinned: List.unmodifiable(pinned),
@@ -62,6 +70,7 @@ class PinOverlayState {
       selectedIndex: selectedIndex,
       isLoading: isLoading,
       generatedTaxId: generatedTaxId,
+      revealedId: revealedId == selectedId ? revealedId : null,
       shortcutsByItemId: Map.unmodifiable(shortcuts),
     );
   }
@@ -121,12 +130,20 @@ class PinOverlayState {
   /// pode sortear nenhum: quem decide quando o número muda é a ViewModel.
   final String? generatedTaxId;
 
+  /// O item sigiloso com o texto à mostra; `null` com todos escondidos.
+  final int? revealedId;
+
   final Map<int, PinQuickShortcut> _shortcutsByItemId;
 
   ClipboardItem? get selectedItem {
     if (selectedIndex < 0 || selectedIndex >= results.length) return null;
     return results[selectedIndex];
   }
+
+  /// O texto do item está à mostra — sempre, a não ser no sigiloso, que espera
+  /// o olho.
+  bool isRevealed(ClipboardItem item) =>
+      !item.isSensitive || item.id == revealedId;
 
   /// O selecionado pode ser reordenado com `⌥↑`/`⌥↓`.
   ///
@@ -195,10 +212,10 @@ class PinOverlayState {
 
   /// Cópia com campos trocados.
   ///
-  /// `typeFilter` e `generatedTaxId` são os dois que não seguem o `?? this`:
-  /// `null` neles é um valor — "Tudo" e "sem linha de gerador" —, não "não
-  /// mexe". Quem quer preservá-los passa `keepTypeFilter` / `keepGeneratedTaxId`
-  /// — que é o padrão.
+  /// `typeFilter`, `generatedTaxId` e `revealedId` não seguem o `?? this`:
+  /// `null` neles é um valor — "Tudo", "sem linha de gerador", "tudo escondido"
+  /// —, não "não mexe". Quem quer preservá-los passa o `keep…` de cada um — que
+  /// é o padrão.
   PinOverlayState copyWith({
     List<ClipboardItem>? results,
     String? query,
@@ -209,6 +226,8 @@ class PinOverlayState {
     bool? isLoading,
     String? generatedTaxId,
     bool keepGeneratedTaxId = true,
+    int? revealedId,
+    bool keepRevealedId = true,
   }) {
     return PinOverlayState(
       results: results ?? this.results,
@@ -220,6 +239,7 @@ class PinOverlayState {
       generatedTaxId: keepGeneratedTaxId
           ? (generatedTaxId ?? this.generatedTaxId)
           : generatedTaxId,
+      revealedId: keepRevealedId ? (revealedId ?? this.revealedId) : revealedId,
     );
   }
 }

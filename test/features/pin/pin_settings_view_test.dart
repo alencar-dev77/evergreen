@@ -8,17 +8,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../home/fake_module_settings_notifier.dart';
 import 'fake_clipboard_repository.dart';
 import 'fake_pin_image_store.dart';
 
 void main() {
   late FakeClipboardRepository repository;
   late SharedPreferences preferences;
+  late FakeModuleSettingsNotifier notifier;
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     preferences = await SharedPreferences.getInstance();
 
+    notifier = FakeModuleSettingsNotifier();
     repository = FakeClipboardRepository([
       ClipboardItem.capture('fixado').copyWith(id: 1, isPinned: true),
       ClipboardItem.capture('recente').copyWith(id: 2),
@@ -32,6 +35,7 @@ void main() {
           pinImageStoreProvider.overrideWithValue(FakePinImageStore()),
           clipboardRepositoryProvider.overrideWithValue(repository),
           sharedPreferencesProvider.overrideWithValue(preferences),
+          moduleSettingsNotifierProvider.overrideWithValue(notifier),
         ],
         child: MaterialApp(
           theme: AppTheme.build(),
@@ -89,5 +93,7 @@ void main() {
 
     expect(find.byType(EgConfirmDialog), findsNothing);
     expect(repository.loadAll().map((item) => item.content), ['fixado']);
+    // Os sigilosos estão na memória da janela 0, e é ela que os esquece.
+    expect(notifier.pinHistoryClears, 1);
   });
 }

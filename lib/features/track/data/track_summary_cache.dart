@@ -17,9 +17,11 @@ import 'track_summarizer.dart';
 /// Hub fecha e abre dezenas de vezes por dia, e a região de leitura de ontem
 /// sempre descreve o mesmo ontem — um dia que já passou não muda mais.
 class TrackSummaryCache {
-  TrackSummaryCache(this._prefs);
+  TrackSummaryCache(this._prefs, {DateTime Function()? clock})
+    : _now = clock ?? DateTime.now;
 
   final SharedPreferences _prefs;
+  final DateTime Function() _now;
 
   static const _key = 'track.summaries';
 
@@ -31,9 +33,14 @@ class TrackSummaryCache {
   /// como ser aberto, porque o histórico do Focus já zerou faz tempo.
   static const maxDays = 14;
 
+  /// Por quanto tempo um parágrafo fica, contado de quando foi escrito. É o
+  /// prazo que a `PRIVACY.md` promete; o [maxDays] é só o teto da contagem.
+  static const keptFor = Duration(days: maxDays);
+
   static const _signatureField = 's';
   static const _textField = 't';
   static const _modelField = 'm';
+  static const _writtenField = 'w';
 
   /// O parágrafo guardado para [date], se ele ainda descrever o dia.
   ///
@@ -45,6 +52,7 @@ class TrackSummaryCache {
     final entry = _all()[_dayKey(date)];
     if (entry is! Map) return null;
     if (entry[_signatureField] != signature) return null;
+    if (_isExpired(_dayKey(date), entry)) return null;
 
     final text = entry[_textField];
     if (text is! String || text.trim().isEmpty) return null;
@@ -63,9 +71,52 @@ class TrackSummaryCache {
         _signatureField: signature,
         _textField: paragraph.text,
         _modelField: paragraph.model,
+        _writtenField: _now().millisecondsSinceEpoch,
       };
 
-    return _prefs.setString(_key, jsonEncode(_trimmed(all)));
+    return _save(all);
+  }
+
+  /// Tira o parágrafo de um dia: ele mudou, ou o que o parágrafo resumia foi
+  /// apagado.
+  Future<void> remove(DateTime date) async {
+    final all = _all();
+    if (all.remove(_dayKey(date)) == null) return;
+
+    await _save(all);
+  }
+
+  /// Tira todos: o histórico que eles resumiam foi apagado.
+  Future<void> clear() => _prefs.remove(_key);
+
+  /// Tira os que passaram do prazo, mesmo que ninguém abra o Track.
+  ///
+  /// Relê o disco antes: quem chama é a janela 0, e quem escreve é o Hub.
+  Future<void> prune() async {
+    await _prefs.reload();
+    final all = _all();
+    if (_trimmed(all).length == all.length) return;
+
+    await _save(all);
+  }
+
+  /// Toda escrita passa por aqui, e nenhuma devolve ao disco o que venceu.
+  Future<void> _save(Map<String, dynamic> all) {
+    final kept = _trimmed(all);
+    return kept.isEmpty
+        ? _prefs.remove(_key)
+        : _prefs.setString(_key, jsonEncode(kept));
+  }
+
+  /// Sem a data de escrita (gravado por uma versão anterior), vale o dia que
+  /// ele descreve: nunca é depois do dia em que foi escrito.
+  bool _isExpired(String dayKey, Object? entry) {
+    final written = entry is Map ? entry[_writtenField] : null;
+    final since = written is int
+        ? DateTime.fromMillisecondsSinceEpoch(written)
+        : DateTime.tryParse(dayKey);
+
+    return since == null || _now().difference(since) >= keptFor;
   }
 
   Map<String, dynamic> _all() {
@@ -82,9 +133,13 @@ class TrackSummaryCache {
     }
   }
 
-  /// Os [maxDays] dias mais recentes. As chaves são `aaaa-mm-dd`, então a ordem
-  /// alfabética é a cronológica.
-  Map<String, dynamic> _trimmed(Map<String, dynamic> all) {
+  /// O que está no prazo, até os [maxDays] dias mais recentes. As chaves são
+  /// `aaaa-mm-dd`, então a ordem alfabética é a cronológica.
+  Map<String, dynamic> _trimmed(Map<String, dynamic> stored) {
+    final all = {
+      for (final entry in stored.entries)
+        if (!_isExpired(entry.key, entry.value)) entry.key: entry.value,
+    };
     if (all.length <= maxDays) return all;
 
     final keys = all.keys.toList()..sort();

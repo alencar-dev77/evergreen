@@ -24,6 +24,19 @@ class AppDelegate: FlutterAppDelegate {
     return false
   }
 
+  /// O `⌘Q` (#196): esconde as preferências, e nunca encerra o aplicativo.
+  ///
+  /// É a ação do item do menu principal que tem essa tecla. Ligado ao
+  /// `terminate:` do modelo do Flutter, ele derrubava a gravação do Echo e a
+  /// trava do Awake de quem só queria sair do Hub.
+  ///
+  /// A troca é no item, e não um veto em `applicationShouldTerminate`: o
+  /// desligar do Mac e o Sparkle chegam pelo mesmo `terminate:`, e o veto os
+  /// seguraria junto.
+  @IBAction func closePreferences(_ sender: Any?) {
+    HubWindowChannel.requestClose()
+  }
+
   override func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool {
     return true
   }

@@ -67,6 +67,28 @@ class OverlayWindow {
   /// certa num instante pergunta ao sistema, por [isVisible].
   final visible = ValueNotifier<bool>(false);
 
+  /// O Evergreen está operando algo que toma o teclado do painel por um
+  /// instante — hoje, a Central de Controle, no Não Perturbe do Focus.
+  ///
+  /// Enquanto vale, perder o foco não é a pessoa indo embora, e recebê-lo de
+  /// volta não é uma abertura. Quem lê é a `EgOverlayShell`, e por isso serve ao
+  /// painel que estiver na tela, seja de que módulo for.
+  final keyboardLent = ValueNotifier<bool>(false);
+
+  /// Se a pessoa foi para outro app durante o empréstimo: aí o painel fecha,
+  /// como em qualquer clique fora, em vez de tomar o teclado de volta.
+  bool leftDuringLoan = false;
+
+  void lendKeyboard() {
+    leftDuringLoan = false;
+    keyboardLent.value = true;
+  }
+
+  void returnKeyboard({required bool clickedAway}) {
+    leftDuringLoan = clickedAway;
+    keyboardLent.value = false;
+  }
+
   /// Ferrolho contra o fechamento que o próprio fechamento provoca — ver [hide].
   bool _isHiding = false;
 
@@ -82,6 +104,8 @@ class OverlayWindow {
     isPanelHidden.value = false;
     notchAnchor.value = null;
     visible.value = false;
+    leftDuringLoan = false;
+    keyboardLent.value = false;
   }
 
   /// Visibilidade real, perguntada ao sistema.

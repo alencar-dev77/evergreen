@@ -15,6 +15,7 @@ import '../../../../shared/widgets/eg_text_field.dart';
 import '../../models/echo_audio_retention.dart';
 import '../../models/echo_settings.dart';
 import '../../models/echo_capabilities.dart';
+import '../../models/echo_tab.dart';
 import '../../../home/models/evergreen_module.dart';
 import '../../../home/presentation/viewmodels/hub_detail_view_model.dart';
 import '../../models/transcription_language.dart';
@@ -137,8 +138,8 @@ class _EchoSettingsViewState extends ConsumerState<EchoSettingsView> {
     // O que já foi gravado, e o que a próxima gravação vai fazer. A lista vem
     // primeiro porque é o que se vem buscar: trocar o idioma da transcrição
     // acontece uma vez, reler a reunião de ontem acontece toda semana.
-    final showLibrary = tab == null || tab == 'Reuniões';
-    final showSettings = tab == null || tab == 'Ajustes';
+    final showLibrary = tab == null || tab == EchoTab.meetings;
+    final showSettings = tab == null || tab == EchoTab.settings;
 
     return EgSettingsPage(
       children: [

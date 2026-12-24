@@ -1,10 +1,10 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/providers.dart';
 import '../../../../core/diagnostics/app_log.dart';
+import '../../../home/presentation/viewmodels/hub_presence_view_model.dart';
 import '../../data/echo_audio_store.dart';
 import '../../data/echo_channel.dart';
 import '../../data/echo_repository.dart';
@@ -38,6 +38,10 @@ class EchoRecorderViewModel extends Notifier<EchoRecorderState> {
   late final DateTime Function() _now;
 
   Timer? _ticker;
+
+  /// O relógio da varredura do áudio. Ver [initialize].
+  Timer? _sweeper;
+  static const _sweepInterval = Duration(hours: 1);
   StreamSubscription<String>? _liveSubscription;
   StreamSubscription<EchoSpectrum>? _levelSubscription;
   DateTime? _startedAt;
@@ -61,6 +65,13 @@ class EchoRecorderViewModel extends Notifier<EchoRecorderState> {
   /// módulo já desligado.
   Completer<void>? _starting;
 
+  /// O [stopAndTranscribe] em curso, para o encerrar esperar uma transcrição
+  /// que já tinha começado.
+  Completer<void>? _finishing;
+
+  /// A reunião não saiu durante o encerrar, e o painel ainda vai dizer por quê.
+  bool _failureUnseen = false;
+
   @override
   EchoRecorderState build() {
     _channel = ref.watch(echoChannelProvider);
@@ -72,6 +83,7 @@ class EchoRecorderViewModel extends Notifier<EchoRecorderState> {
 
     ref.onDispose(() {
       _ticker?.cancel();
+      _sweeper?.cancel();
       _liveSubscription?.cancel();
       _levelSubscription?.cancel();
     });
@@ -87,9 +99,11 @@ class EchoRecorderViewModel extends Notifier<EchoRecorderState> {
     _liveSubscription ??= _channel.onLiveSegment.listen(_onLiveSegment);
     _levelSubscription ??= _channel.onLevels.listen(_onSpectrum);
 
-    // Aqui, e não num relógio de fundo: o Evergreen abre todo dia, e um áudio
-    // que vence às três da tarde pode muito bem sair na abertura seguinte.
-    _sweepAudio();
+    // Na abertura e de hora em hora: o Evergreen fica aberto por semanas, e o
+    // prazo de 14 dias é promessa da `PRIVACY.md`. Vale também com o Echo
+    // desligado — o áudio que ele guardou continua vencendo.
+    sweepAudio();
+    _sweeper ??= Timer.periodic(_sweepInterval, (_) => sweepAudio());
 
     try {
       await _channel.cleanOrphanAudio();
@@ -104,6 +118,12 @@ class EchoRecorderViewModel extends Notifier<EchoRecorderState> {
   /// última vez, e o painel não pode oferecer gravar o que o sistema recusa.
   Future<void> prepareForOpen() async {
     if (state.isRecording || state.isBusy) return;
+
+    // Quem está abrindo o painel é o encerrar que falhou, para mostrar isto.
+    if (_failureUnseen) {
+      _failureUnseen = false;
+      return;
+    }
 
     // Uma reunião já encerrada não pode continuar ocupando o painel: quem
     // aperta `⌘⇧E` de novo está pedindo a próxima gravação, não relendo o
@@ -124,15 +144,26 @@ class EchoRecorderViewModel extends Notifier<EchoRecorderState> {
     }
   }
 
-  Future<void> requestMicrophone() => _request(_channel.requestMicrophone);
+  Future<void> requestMicrophone() =>
+      _request(_channel.requestMicrophone, (now) => now.microphone);
 
   Future<void> requestScreenRecording() =>
-      _request(_channel.requestScreenRecording);
+      _request(_channel.requestScreenRecording, (now) => now.screenRecording);
 
-  Future<void> _request(Future<EchoCapabilities> Function() ask) async {
+  /// [asked] é a permissão pedida: concedida na hora, não há Ajustes a visitar
+  /// e o Hub volta a sair de cena normalmente. Ver [HubPresenceViewModel].
+  Future<void> _request(
+    Future<EchoCapabilities> Function() ask,
+    PermissionStatus Function(EchoCapabilities now) asked,
+  ) async {
+    final hub = ref.read(hubPresenceProvider.notifier)..waitForSystem();
+
     try {
-      state = state.copyWith(capabilities: await ask(), clearError: true);
+      final now = await ask();
+      if (asked(now).isGranted) hub.systemAnswered();
+      state = state.copyWith(capabilities: now, clearError: true);
     } on EchoException catch (error) {
+      hub.systemAnswered();
       state = state.copyWith(errorMessage: error.message);
     }
   }
@@ -272,9 +303,10 @@ class EchoRecorderViewModel extends Notifier<EchoRecorderState> {
 
   /// Para de gravar, transcreve e guarda.
   ///
-  /// O áudio só é apagado depois de a transcrição estar no banco. Se qualquer
-  /// coisa falhar antes disso, ele fica onde está — apagar aqui transformaria
-  /// "a transcrição deu errado" em "a reunião se perdeu".
+  /// As faixas cruas saem do disco em todo caminho: depois de a transcrição
+  /// estar no banco, ou quando ela falha. Não há retranscrição, então guardá-las
+  /// só deixaria no disco um áudio que ninguém vai usar — e a `PRIVACY.md`
+  /// promete que ele não fica.
   ///
   /// Com um início ainda sem resposta, espera por ele: é o que faz desligar o
   /// módulo nesse intervalo parar a gravação que estava subindo.
@@ -286,6 +318,7 @@ class EchoRecorderViewModel extends Notifier<EchoRecorderState> {
     _ticker = null;
 
     state = state.copyWith(phase: EchoPhase.transcribing);
+    final finishing = _finishing = Completer<void>();
 
     final settings = _settings.load();
     RecordingFiles? files;
@@ -343,21 +376,13 @@ class EchoRecorderViewModel extends Notifier<EchoRecorderState> {
       // Só agora: o texto está salvo, e as faixas cruas viram andaime — o que
       // fica para ouvir é a cópia comprimida, com 1/15 do tamanho.
       //
-      // Menos quando não saiu texto nenhum. Transcrição vazia é falha na
-      // prática — apagar o áudio ali seria jogar fora a única cópia do que foi
-      // dito, por causa de um problema que pode ser de permissão, de saída de
-      // som ou do próprio reconhecimento. Fica em disco até a varredura do
-      // próximo início — e só até lá: não há retranscrição, então a tela não
-      // pode prometer que ele foi guardado.
+      // Sem texto nenhum não há o que ouvir, e as faixas saem sem deixar
+      // cópia.
       var saved = meeting;
       if (segments.isNotEmpty) {
         saved = await _archive(meeting, files, startedAt);
-        await _channel.deleteAudio(files.paths);
       }
-
-      // A limpeza do teto pode ter levado uma reunião antiga, e o áudio dela
-      // ficou sem dono.
-      _sweepAudio();
+      await _channel.deleteAudio(files.paths);
 
       _startedAt = null;
 
@@ -381,13 +406,13 @@ class EchoRecorderViewModel extends Notifier<EchoRecorderState> {
         errorMessage: warning,
       );
     } on EchoException catch (error) {
+      await _discardRaw(files);
       _startedAt = null;
       if (inserted != null) return _savedDespite(inserted);
       state = state.copyWith(
         phase: EchoPhase.failed,
-        // Dizia "o áudio foi preservado em disco", e não era verdade: a
-        // varredura da abertura seguinte apaga as faixas cruas, e nenhum
-        // caminho as transcreve de novo.
+        // As faixas cruas acabaram de sair, e nenhum caminho as transcreve
+        // de novo.
         errorMessage: files == null ? error.message : '${error.message}$_lost',
       );
     } on Object catch (error, stack) {
@@ -396,12 +421,56 @@ class EchoRecorderViewModel extends Notifier<EchoRecorderState> {
       // sempre, e o `⌘⇧E` sem gravar de novo porque `isBusy` continuava de pé.
       // O registro leva só o tipo do erro, pelo `AppLog.describe`.
       AppLog.error('echo.stop', error, stack);
+      await _discardRaw(files);
       _startedAt = null;
       if (inserted != null) return _savedDespite(inserted);
       state = state.copyWith(
         phase: EchoPhase.failed,
         errorMessage: 'Não foi possível transcrever esta reunião.$_lost',
       );
+    } finally {
+      // A limpeza do teto pode ter levado uma reunião antiga, e um pedido de
+      // varredura feito durante a transcrição foi recusado: os dois saem aqui.
+      sweepAudio();
+      _finishing = null;
+      finishing.complete();
+    }
+  }
+
+  /// O app vai fechar: para o que estiver gravando, transcreve e guarda, e só
+  /// então responde (#206). Fechar antes perderia a reunião — a abertura
+  /// seguinte apaga as faixas cruas.
+  ///
+  /// `false` quando a reunião não saiu ou saiu vazia: quem fecha fica aberto,
+  /// senão o motivo que o painel mostra iria embora junto com ele.
+  Future<bool> finishBeforeQuit() async {
+    if (!state.isRecording && !state.isBusy) return true;
+
+    state = state.copyWith(isQuitting: true);
+    try {
+      await stopAndTranscribe();
+      await _finishing?.future;
+    } finally {
+      state = state.copyWith(isQuitting: false);
+    }
+
+    // A vazia também é guardada, e é com a fase em falha que ela diz por quê.
+    final kept = state.phase != EchoPhase.failed;
+    _failureUnseen = !kept;
+    return kept;
+  }
+
+  /// Apaga as faixas cruas de uma gravação que falhou.
+  ///
+  /// Falhar aqui não muda o que a tela diz: a varredura da abertura seguinte
+  /// (`cleanOrphanAudio`) é a rede.
+  Future<void> _discardRaw(RecordingFiles? files) async {
+    if (files == null) return;
+
+    try {
+      await _channel.deleteAudio(files.paths);
+    } on Object catch (error, stack) {
+      AppLog.error('echo.discard', error, stack);
     }
   }
 
@@ -486,13 +555,22 @@ class EchoRecorderViewModel extends Notifier<EchoRecorderState> {
     return meeting.copyWith(audioFile: fileName);
   }
 
+  /// Tira do disco o áudio que venceu e o de reunião apagada.
+  ///
+  /// Não durante a transcrição: o [_archive] escreve o arquivo antes de ligar
+  /// a reunião a ele, e no meio disso o áudio novo passaria por órfão. Quem
+  /// pediu nesse intervalo é atendido no fim do [stopAndTranscribe].
+  ///
   /// O disco é enfeite aqui também: uma varredura que falha não pode derrubar
   /// a abertura do app nem a reunião que acabou de ser salva.
-  void _sweepAudio() {
+  void sweepAudio() {
+    if (state.phase == EchoPhase.transcribing) return;
+
     try {
       _janitor.sweep(_now());
-    } on FileSystemException {
+    } on Object catch (error, stack) {
       // Tenta de novo na próxima.
+      AppLog.error('echo.sweep', error, stack);
     }
   }
 

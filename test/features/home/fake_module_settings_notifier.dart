@@ -19,4 +19,22 @@ class FakeModuleSettingsNotifier implements ModuleSettingsNotifier {
   @override
   Future<void> setSuspended({required bool suspended}) async =>
       suspensions.add(suspended);
+
+  /// Quantas vezes o Hub avisou que apagou reuniões do Echo.
+  int echoMeetingsRemovals = 0;
+
+  @override
+  Future<void> echoMeetingsRemoved() async => echoMeetingsRemovals++;
+
+  /// Quantas vezes o histórico do Pin foi apagado pelo Hub.
+  int pinHistoryClears = 0;
+
+  @override
+  Future<void> pinHistoryCleared() async => pinHistoryClears++;
+
+  /// Quantas vezes o Hub trocou a parede do Leaf.
+  int leafWallReplacements = 0;
+
+  @override
+  Future<void> leafWallReplaced() async => leafWallReplacements++;
 }

@@ -203,6 +203,11 @@ class BackupService {
     // não corresponde a nada.
     if (!File(backup.path).existsSync()) throw BackupMissing(backup.name);
 
+    // E é um banco do Evergreen? A lista mostra qualquer `.db` da pasta, e a
+    // migração abaixo criaria as tabelas que faltam num arquivo vazio ou de
+    // outro programa: o que se copiaria por cima de tudo é o vazio delas.
+    if (!_isEvergreenDatabase(backup.path)) throw NotABackup(backup.name);
+
     // Antes de apagar qualquer coisa: restaurar é a única operação do Evergreen
     // que apaga tudo de uma vez, e ter clicado na linha errada não pode custar
     // o dia de hoje. A rede nasce aqui, e não em quem chama, porque ela precisa
@@ -244,6 +249,33 @@ class BackupService {
 
     return safety;
   }
+
+  /// Reconhece pelo histórico do Pin, a primeira tabela que o Evergreen teve:
+  /// ela está em todo backup, do primeiro até o de hoje.
+  ///
+  /// `readWrite`, e não `readOnly`: um banco em WAL copiado à mão para a pasta
+  /// não abre só para leitura. Nada é escrito aqui.
+  static bool _isEvergreenDatabase(String path) {
+    Database? file;
+    try {
+      file = sqlite3.open(path, mode: OpenMode.readWrite);
+      final columns = file
+          .select('PRAGMA table_info("clipboard_items");')
+          .map((row) => row['name'])
+          .toSet();
+      return columns.containsAll(const ['content', 'type', 'copied_at']);
+    } on SqliteException catch (error) {
+      // Só o "isto não é um banco" é resposta. Disco e permissão são outro
+      // problema, e a tela mostra o motivo deles.
+      if (error.resultCode == _notADatabase) return false;
+      rethrow;
+    } finally {
+      file?.close();
+    }
+  }
+
+  /// `SQLITE_NOTADB`.
+  static const _notADatabase = 26;
 
   /// O banco de agora, guardado com nome próprio antes de uma restauração.
   ///
@@ -381,4 +413,15 @@ class BackupMissing implements Exception {
 
   @override
   String toString() => 'o arquivo $name não está mais na pasta';
+}
+
+/// O arquivo escolhido para restaurar não é um banco do Evergreen.
+class NotABackup implements Exception {
+  const NotABackup(this.name);
+
+  /// O nome do arquivo, como ele aparecia na lista.
+  final String name;
+
+  @override
+  String toString() => 'o arquivo $name não é um backup do Evergreen';
 }

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:screen_retriever/screen_retriever.dart';
 
+import '../core/diagnostics/app_log.dart';
 import '../core/design/themes/evergreen_tokens.dart';
 import '../core/system/global_shortcut_service.dart';
 import '../core/system/global_shortcut_slot.dart';
@@ -29,6 +30,7 @@ import '../features/echo/data/echo_summary_runner.dart';
 import '../features/echo/presentation/viewmodels/echo_recorder_state.dart';
 import '../features/echo/presentation/viewmodels/echo_recorder_view_model.dart';
 import '../features/focus/models/focus_notifications.dart';
+import '../features/focus/presentation/viewmodels/focus_do_not_disturb_view_model.dart';
 import '../features/focus/presentation/viewmodels/focus_timer_state.dart';
 import '../features/focus/presentation/viewmodels/focus_timer_view_model.dart';
 import '../features/home/models/evergreen_module.dart';
@@ -179,6 +181,8 @@ class EvergreenBootstrap {
     await _container
         .read(focusTimerViewModelProvider.notifier)
         .recoverInterruptedSession();
+    // Pelo mesmo motivo: o Mac pode ter ficado em silêncio por causa dela.
+    unawaited(_container.read(focusDoNotDisturbProvider.notifier).recover());
 
     await _syncLaunchAtLogin();
     await _setUpMenuBar();
@@ -189,6 +193,14 @@ class EvergreenBootstrap {
     await ModuleSettingsHost.register(
       onReapply: _applyModuleSettings,
       onSuspendChanged: _setShortcutsSuspended,
+      onEchoMeetingsRemoved: () =>
+          _container.read(echoRecorderViewModelProvider.notifier).sweepAudio(),
+      onPinHistoryCleared: () => _container
+          .read(pinOverlayViewModelProvider.notifier)
+          .forgetSensitive(),
+      onLeafWallReplaced: () => _container
+          .read(leafViewModelProvider.notifier)
+          .resyncReminders(enabled: _modules.isEnabled(EvergreenModule.leaf)),
     );
     await GlobalShortcutService.instance.initialize();
     await _applyModuleSettings();
@@ -293,11 +305,26 @@ class EvergreenBootstrap {
   /// captura do Pin: a janela de preferências passa a maior parte do tempo
   /// fechada, e um backup que só rodasse com ela aberta não seria automático.
   void _scheduleBackups() {
-    _runScheduledBackup();
-    _backupTimer = Timer.periodic(
-      const Duration(hours: 6),
-      (_) => _runScheduledBackup(),
-    );
+    void check() {
+      _runScheduledBackup();
+      // O prazo dos parágrafos do Track vale com o Hub fechado também.
+      unawaited(_container.read(trackSummaryCacheProvider).prune());
+      _sweepPinImages();
+    }
+
+    check();
+    _backupTimer = Timer.periodic(const Duration(hours: 6), (_) => check());
+  }
+
+  /// As imagens que só uma cópia "antes de restaurar" segurava saem com ela,
+  /// que pode ter sido apagada no Finder, sem ninguém avisar.
+  void _sweepPinImages() {
+    try {
+      _container.read(pinImageJanitorProvider).sweep();
+    } on Object catch (error, stack) {
+      // Tenta de novo na próxima.
+      AppLog.error('pin.sweep', error, stack);
+    }
   }
 
   void _runScheduledBackup() {
@@ -509,6 +536,9 @@ class EvergreenBootstrap {
         unawaited(MenuBarService.instance.setSessionLabel(next.menuBarLabel));
       }
 
+      // Antes do aviso de fim, que espera por ele.
+      _container.read(focusDoNotDisturbProvider.notifier).follow(next);
+
       // Fim pelo prazo, e não pelo botão: só o prazo vencido chega a
       // `finished` com o relógio zerado.
       final timedOut =
@@ -528,6 +558,17 @@ class EvergreenBootstrap {
         );
       }
     }, fireImmediately: true);
+
+    // Operar a Central de Controle tira o teclado do painel que estiver na
+    // tela, seja qual for.
+    _container.listen(focusDoNotDisturbProvider, (previous, next) {
+      if (previous?.isApplying == next.isApplying) return;
+      if (next.isApplying) {
+        OverlayWindow.instance.lendKeyboard();
+      } else {
+        OverlayWindow.instance.returnKeyboard(clickedAway: next.clickedAway);
+      }
+    });
   }
 
   /// O lembrete de um cartão: adiar, ou abrir a parede com ele escolhido.
@@ -561,6 +602,9 @@ class EvergreenBootstrap {
     required bool notify,
     required bool bringForward,
   }) async {
+    // O Não Perturbe sai antes do aviso: ligado, o macOS calaria também este.
+    await _container.read(focusDoNotDisturbProvider.notifier).settled();
+
     if (notify) {
       final shown =
           !await _isOnScreen(OverlayPanel.focus) &&
@@ -1073,6 +1117,11 @@ class EvergreenBootstrap {
       previous,
       next,
     ) {
+      final saved = next.lastMeeting;
+      if (saved != null && saved.id != previous?.lastMeeting?.id) {
+        unawaited(HubDestination.announceMeetings());
+      }
+
       if (previous?.menuBarLabel == next.menuBarLabel) return;
 
       unawaited(MenuBarService.instance.setEchoLabel(next.menuBarLabel));
@@ -1098,8 +1147,9 @@ class EvergreenBootstrap {
   /// Hub mesmo assim. Ela mora no Hub, e o Evergreen não tem janela nem ícone
   /// no Dock: quem acabou de instalar pelo `.dmg` abria o app e não via nada,
   /// e a conclusão natural era que ele não tinha aberto. A régua é a da
-  /// própria apresentação (uma vez por build), então quem atualiza também a
-  /// encontra, e quem já a viu segue abrindo minimizado.
+  /// própria apresentação (uma vez por instalação): quem já a viu segue abrindo
+  /// minimizado, também depois de atualizar — as novidades da versão esperam a
+  /// próxima abertura do Hub, em vez de abri-lo.
   Future<void> _openHubIfRequested() async {
     // Acabou de se atualizar pelo "Atualizar e reiniciar": o Hub abre, e com
     // ele a abertura animada da build nova. Quem escreve a chave é o
@@ -1113,9 +1163,7 @@ class EvergreenBootstrap {
 
     final onboardingPending =
         FeatureFlags.onboarding &&
-        _container
-            .read(onboardingRepositoryProvider)
-            .shouldShow(_container.read(buildStampProvider));
+        _container.read(onboardingRepositoryProvider).shouldShow;
 
     if (_container.read(appSettingsViewModelProvider).startMinimized &&
         !onboardingPending) {
@@ -1372,6 +1420,38 @@ class EvergreenBootstrap {
     await HubWindow.instance.open();
   }
 
+  /// Com uma reunião do Echo gravando ou transcrevendo, encerrar espera ela ser
+  /// guardada, com o andamento no painel. `false` é não fechar: a reunião não
+  /// saiu e o painel diz por quê, ou um pedido anterior já está esperando.
+  Future<bool> _keepMeeting() async {
+    final echo = _container.read(echoRecorderViewModelProvider);
+    if (!echo.isRecording && !echo.isBusy) return true;
+
+    if (_quitting && _quitWait.elapsed >= _quitPatience) return true;
+
+    unawaited(showOverlay(OverlayPanel.echo));
+    if (_quitting) return false;
+
+    _quitting = true;
+    _quitWait
+      ..reset()
+      ..start();
+    try {
+      final kept = await _container
+          .read(echoRecorderViewModelProvider.notifier)
+          .finishBeforeQuit();
+      if (kept) return true;
+      // Com o Echo desligado não há painel para dizer o motivo, e ficar aberto
+      // calado pareceria um "Encerrar" quebrado.
+      if (!_isEnabled(OverlayPanel.echo)) return true;
+      // A pessoa pode ter fechado o painel durante a espera.
+      unawaited(showOverlay(OverlayPanel.echo));
+      return false;
+    } finally {
+      _quitting = false;
+    }
+  }
+
   /// O que fechar o app não pode perder — no "Encerrar" e antes de o Sparkle
   /// fechá-lo para instalar uma versão nova.
   Future<void> _keepWhatQuittingKeeps() async {
@@ -1382,9 +1462,20 @@ class EvergreenBootstrap {
     // morresse — mas o tempo em que ela valeu é do dia, e o Track o perderia.
     await _container.read(awakeViewModelProvider.notifier).turnOff();
     await _container.read(keyboardLockViewModelProvider.notifier).unlock();
+    await _container.read(focusDoNotDisturbProvider.notifier).release();
   }
 
+  /// O "Encerrar" já foi pedido e espera a reunião do Echo.
+  bool _quitting = false;
+  final _quitWait = Stopwatch();
+
+  /// Passado isto, a transcrição não vai responder, e um segundo "Encerrar"
+  /// fecha assim mesmo: sem a saída, só forçando pelo sistema.
+  static const _quitPatience = Duration(minutes: 10);
+
   Future<void> _quit() async {
+    if (!await _keepMeeting()) return;
+
     _backupTimer?.cancel();
     _weekTimer?.cancel();
     _suspensionGuard?.cancel();

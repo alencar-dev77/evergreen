@@ -206,7 +206,8 @@ class _PinOverlayViewState extends ConsumerState<PinOverlayView> {
   /// `⌘R`: abre o preview, se preciso, e leva o cursor para o apelido.
   void _editAlias() {
     final item = ref.read(pinOverlayViewModelProvider).selectedItem;
-    if (item == null) return;
+    // O sigiloso não tem apelido: guardá-lo seria gravar a linha.
+    if (item == null || item.isSensitive) return;
 
     _syncAliasField(item);
     if (!_isPreviewOpen) setState(() => _isPreviewOpen = true);
@@ -314,6 +315,7 @@ class _PinOverlayViewState extends ConsumerState<PinOverlayView> {
             onQuickCopy: _quickCopy,
             onTogglePin: _viewModel.togglePinSelected,
             onGenerateTaxId: _viewModel.regenerateTaxId,
+            onToggleReveal: _viewModel.toggleRevealSelected,
             onDelete: _viewModel.deleteSelected,
             onOpenSettings: _openSettings,
             onEditAlias: _editAlias,
@@ -351,6 +353,10 @@ class _PinOverlayViewState extends ConsumerState<PinOverlayView> {
                       hasTypes: state.hasTypeFilter,
                       isSelectedPinned: state.selectedItem?.isPinned ?? false,
                       isGeneratorSelected: state.isGeneratorSelected,
+                      isSensitive: state.selectedItem?.isSensitive ?? false,
+                      isRevealed:
+                          state.selectedItem != null &&
+                          state.isRevealed(state.selectedItem!),
                     ),
                   ],
                 ),
@@ -392,6 +398,7 @@ class _PinOverlayViewState extends ConsumerState<PinOverlayView> {
       state: state,
       compact: showPreview,
       onSelect: _selectAndPreview,
+      onToggleReveal: _viewModel.toggleReveal,
       onCopyGenerated: () => unawaited(_activateGenerated()),
       onRegenerateTaxId: _viewModel.regenerateTaxId,
     );
@@ -419,6 +426,8 @@ class _PinOverlayViewState extends ConsumerState<PinOverlayView> {
             onCopy: () => _activate(selected),
             canCopy: _viewModel.canCopy(selected),
             onTogglePin: () => _viewModel.togglePin(selected),
+            isRevealed: state.isRevealed(selected),
+            onToggleReveal: () => _viewModel.toggleReveal(selected),
             onDelete: () => _viewModel.delete(selected),
           ),
         ),

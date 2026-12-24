@@ -1,17 +1,25 @@
 import 'package:evergreen/app/providers.dart';
-import 'package:evergreen/core/app_info.dart';
 import 'package:evergreen/core/storage/app_database.dart';
 import 'package:evergreen/features/echo/data/echo_repository.dart';
+import 'package:evergreen/features/echo/models/meeting.dart';
+import 'package:evergreen/features/echo/models/transcription_language.dart';
+import 'package:evergreen/features/echo/presentation/viewmodels/echo_library_view_model.dart';
+import 'package:evergreen/features/echo/presentation/viewmodels/echo_playback_view_model.dart';
 import 'package:evergreen/features/leaf/data/leaf_repository.dart';
 import 'package:evergreen/features/track/data/track_repository.dart';
 import 'package:evergreen/core/design/app_theme.dart';
 import 'package:evergreen/features/home/models/evergreen_module.dart';
 import 'package:evergreen/features/home/presentation/viewmodels/app_screen_request.dart';
 import 'package:evergreen/features/home/presentation/viewmodels/hub_detail_view_model.dart';
+import 'package:evergreen/features/home/presentation/viewmodels/hub_presence_view_model.dart';
+import 'package:evergreen/features/home/presentation/viewmodels/updates_view_model.dart';
+import 'package:evergreen/shared/widgets/eg_shortcut_recorder.dart';
 import 'package:evergreen/features/home/presentation/widgets/local_model_section.dart';
 import 'package:evergreen/features/home/presentation/views/hub_view.dart';
+import 'package:evergreen/features/home/presentation/widgets/hub_highlights.dart';
 import 'package:evergreen/features/home/presentation/widgets/licenses_reader.dart';
 import 'package:evergreen/features/home/presentation/widgets/module_switch.dart';
+import 'package:evergreen/shared/feature_flags.dart';
 import 'package:evergreen/shared/widgets/eg_screen_header.dart';
 import 'package:evergreen/shared/widgets/eg_toggle.dart';
 import 'package:material_ui/material_ui.dart';
@@ -21,6 +29,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqlite3/sqlite3.dart';
 
+import 'already_introduced.dart';
 import '../focus/fake_focus_session_repository.dart';
 import '../echo/fake_echo_channel.dart';
 import '../pin/fake_clipboard_repository.dart';
@@ -44,9 +53,9 @@ void main() {
     // Duas chaves, dois caminhos de primeira vez que este teste não quer: a
     // apresentação de boas-vindas (que espera seis cliques em "Próximo") e a
     // pergunta do nome (que leva o Hub para a tela do aplicativo). Aqui o app
-    // já foi apresentado nesta build e já sabe com quem fala.
+    // já foi apresentado e já sabe com quem fala.
     SharedPreferences.setMockInitialValues({
-      'app.onboarding_seen_build': AppInfo.readBuildStamp(),
+      ...alreadyIntroduced(),
       'app.user_name': 'Lucas',
     });
     preferences = await SharedPreferences.getInstance();
@@ -57,7 +66,11 @@ void main() {
 
   tearDown(() => db.close());
 
-  Future<void> pumpHub(WidgetTester tester) async {
+  Future<void> pumpHub(
+    WidgetTester tester, {
+    FakeEchoPlayer? player,
+    List<String> audioFiles = const [],
+  }) async {
     tester.view.physicalSize = const Size(900, 600);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -81,8 +94,10 @@ void main() {
           ),
           // O Echo lê as reuniões do banco e pergunta ao sistema o que a
           // máquina permite — nem um nem outro existem dentro de um teste.
-          echoAudioStoreProvider.overrideWithValue(FakeEchoAudioStore()),
-          echoPlayerProvider.overrideWithValue(FakeEchoPlayer()),
+          echoAudioStoreProvider.overrideWithValue(
+            FakeEchoAudioStore(audioFiles),
+          ),
+          echoPlayerProvider.overrideWithValue(player ?? FakeEchoPlayer()),
           echoRepositoryProvider.overrideWithValue(SqliteEchoRepository(db)),
           echoChannelProvider.overrideWithValue(FakeEchoChannel()),
           exportServiceProvider.overrideWithValue(FakeExportService()),
@@ -205,6 +220,313 @@ void main() {
       // Um Esc desfaz uma coisa só, e a de dentro vem primeiro.
       expect(container.read(hubDetailProvider), isNull);
       expect(lookups, isEmpty);
+    });
+  });
+
+  /// O lado nativo falando com o Hub pelo canal da janela dele.
+  Future<void> tell(WidgetTester tester, String method) async {
+    await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+      'hub_window',
+      const StandardMethodCodec().encodeMethodCall(MethodCall(method)),
+      (_) {},
+    );
+    await tester.pumpAndSettle();
+  }
+
+  ProviderContainer containerOf(WidgetTester tester) =>
+      ProviderScope.containerOf(tester.element(find.byType(HubView)));
+
+  /// O Evergreen saiu da frente (#194): o Hub se esconde, a não ser que ainda
+  /// esteja servindo para alguma coisa.
+  group('sair do Evergreen', () {
+    testWidgets('esconde a janela', (tester) async {
+      final lookups = watchWindowLookups();
+      await pumpHub(tester);
+
+      await tell(tester, 'onAppLeft');
+
+      expect(lookups, contains('getWindowDefinition'));
+    });
+
+    testWidgets('com uma leitura aberta, a janela fica', (tester) async {
+      final lookups = watchWindowLookups();
+      await pumpHub(tester);
+      final container = containerOf(tester);
+
+      container.read(hubDetailProvider.notifier).open(EvergreenModule.echo);
+      await tester.pumpAndSettle();
+      await tell(tester, 'onAppLeft');
+      expect(lookups, isEmpty);
+      expect(container.read(hubDetailProvider), EvergreenModule.echo);
+
+      container.read(hubDetailProvider.notifier).close();
+      container.read(appDetailProvider.notifier).open(AppDetail.licenses);
+      await tester.pumpAndSettle();
+      await tell(tester, 'onAppLeft');
+      expect(lookups, isEmpty);
+    });
+
+    testWidgets('com um diálogo por cima, a janela fica', (tester) async {
+      final lookups = watchWindowLookups();
+      await pumpHub(tester);
+
+      showDialog<void>(
+        context: tester.element(find.byType(HubView)),
+        builder: (_) => const SizedBox(),
+      );
+      await tester.pumpAndSettle();
+      await tell(tester, 'onAppLeft');
+
+      expect(lookups, isEmpty);
+    });
+
+    testWidgets('com o cartão da versão nova, a janela fica', (tester) async {
+      final lookups = watchWindowLookups();
+      await pumpHub(tester);
+
+      containerOf(tester).read(updatePresentationProvider.notifier).open();
+      await tell(tester, 'onAppLeft');
+
+      expect(lookups, isEmpty);
+    });
+
+    testWidgets('na apresentação de boas-vindas, a janela fica', (
+      tester,
+    ) async {
+      await preferences.remove('app.onboarding_seen_build');
+      final lookups = watchWindowLookups();
+      await pumpHub(tester);
+
+      await tell(tester, 'onAppLeft');
+
+      expect(lookups, isEmpty);
+    }, skip: !FeatureFlags.onboarding);
+
+    testWidgets('nas novidades, a janela fica', (tester) async {
+      await preferences.remove('app.seen_highlights');
+      final lookups = watchWindowLookups();
+      await pumpHub(tester);
+
+      expect(find.byType(HubHighlights), findsOneWidget);
+      await tell(tester, 'onAppLeft');
+
+      expect(lookups, isEmpty);
+    });
+
+    /// O caminho dos Ajustes do macOS: a janela espera, por quantas idas e
+    /// vindas forem, até a pessoa clicar nela — o mouse passando por cima já
+    /// ativa o app, e não é uma volta.
+    testWidgets('com uma permissão pedida, espera até um clique', (
+      tester,
+    ) async {
+      final lookups = watchWindowLookups();
+      await pumpHub(tester);
+
+      containerOf(tester).read(hubPresenceProvider.notifier).waitForSystem();
+      await tell(tester, 'onAppLeft');
+      await tell(tester, 'onAppLeft');
+      expect(lookups, isEmpty);
+
+      await tester.tap(find.text('Echo').first);
+      await tester.pumpAndSettle();
+      await tell(tester, 'onAppLeft');
+      expect(lookups, contains('getWindowDefinition'));
+    });
+
+    testWidgets('a espera com prazo acaba sozinha', (tester) async {
+      final lookups = watchWindowLookups();
+      await pumpHub(tester);
+
+      containerOf(tester)
+          .read(hubPresenceProvider.notifier)
+          .waitForSystem(atMost: const Duration(seconds: 5));
+      await tell(tester, 'onAppLeft');
+      expect(lookups, isEmpty);
+
+      await tester.pump(const Duration(seconds: 6));
+      await tell(tester, 'onAppLeft');
+      expect(lookups, contains('getWindowDefinition'));
+    });
+
+    testWidgets('sair várias vezes não tira o Esc da janela', (tester) async {
+      final lookups = watchWindowLookups();
+      await pumpHub(tester);
+
+      await tell(tester, 'onAppLeft');
+      await tell(tester, 'onAppLeft');
+      await tell(tester, 'onAppLeft');
+      lookups.clear();
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+
+      expect(lookups, contains('getWindowDefinition'));
+    });
+
+    testWidgets('guarda o campo que estava em edição', (tester) async {
+      watchWindowLookups();
+      await pumpHub(tester);
+      await tester.tap(find.text('Echo').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ajustes'));
+      await tester.pumpAndSettle();
+      final field = find.byType(TextField).first;
+      await tester.dragUntilVisible(
+        field,
+        find.byType(SingleChildScrollView).first,
+        const Offset(0, -80),
+      );
+      await tester.enterText(field, 'Zanzibar');
+      await tester.pumpAndSettle();
+      bool isSaved() => preferences.getKeys().any(
+        (key) => '${preferences.get(key)}'.contains('Zanzibar'),
+      );
+      expect(isSaved(), isFalse);
+
+      await tell(tester, 'onAppLeft');
+
+      expect(isSaved(), isTrue);
+    });
+
+    /// Esquecida numa janela escondida, a gravação deixaria todos os atalhos
+    /// globais suspensos.
+    testWidgets('cancela a gravação de um atalho', (tester) async {
+      watchWindowLookups();
+      await pumpHub(tester);
+      final recorder = find.byType(EgShortcutRecorder).first;
+      await tester.scrollUntilVisible(
+        recorder,
+        80,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.tap(recorder);
+      await tester.pumpAndSettle();
+      bool isRecording() =>
+          tester.widget<EgShortcutRecorder>(recorder).isRecording;
+      expect(isRecording(), isTrue);
+
+      await tell(tester, 'onAppLeft');
+
+      expect(isRecording(), isFalse);
+    });
+  });
+
+  /// O `⌘Q` com o Hub na frente (#196): esconde a janela, e é tudo.
+  group('⌘Q', () {
+    testWidgets('esconde a janela', (tester) async {
+      final lookups = watchWindowLookups();
+      await pumpHub(tester);
+
+      await tell(tester, 'onCloseRequested');
+
+      expect(lookups, contains('getWindowDefinition'));
+    });
+
+    testWidgets('com uma leitura aberta, esconde e a leitura fica', (
+      tester,
+    ) async {
+      final lookups = watchWindowLookups();
+      await pumpHub(tester);
+      final container = containerOf(tester);
+      container.read(hubDetailProvider.notifier).open(EvergreenModule.echo);
+      await tester.pumpAndSettle();
+
+      await tell(tester, 'onCloseRequested');
+
+      expect(lookups, contains('getWindowDefinition'));
+      expect(container.read(hubDetailProvider), EvergreenModule.echo);
+    });
+
+    /// Com a leitura aberta e a janela escondida, não há onde pausar.
+    testWidgets('o áudio da reunião para', (tester) async {
+      final meeting = SqliteEchoRepository(db).insert(
+        Meeting(
+          title: 'Planejamento',
+          startedAt: DateTime.now(),
+          durationMs: 60000,
+          language: TranscriptionLanguage.ptBR,
+          segments: const [],
+          audioFile: 'com-audio.m4a',
+        ),
+      );
+      final player = FakeEchoPlayer();
+      watchWindowLookups();
+      await pumpHub(tester, player: player, audioFiles: ['com-audio.m4a']);
+      await tester.tap(find.text('Echo').first);
+      await tester.pumpAndSettle();
+      final container = containerOf(tester);
+      container.read(echoLibraryViewModelProvider.notifier).select(meeting.id!);
+      container.read(hubDetailProvider.notifier).open(EvergreenModule.echo);
+      await tester.pumpAndSettle();
+      await container.read(echoPlaybackViewModelProvider.notifier).play();
+      await tester.pump();
+      expect(player.isPlaying, isTrue);
+
+      await tell(tester, 'onCloseRequested');
+
+      expect(player.isPlaying, isFalse);
+      expect(container.read(hubDetailProvider), EvergreenModule.echo);
+    });
+
+    testWidgets('com um diálogo por cima, esconde e o diálogo fica', (
+      tester,
+    ) async {
+      final lookups = watchWindowLookups();
+      await pumpHub(tester);
+      showDialog<void>(
+        context: tester.element(find.byType(HubView)),
+        builder: (_) => const Text('Pergunta'),
+      );
+      await tester.pumpAndSettle();
+
+      await tell(tester, 'onCloseRequested');
+
+      expect(lookups, contains('getWindowDefinition'));
+      expect(find.text('Pergunta'), findsOneWidget);
+    });
+
+    testWidgets('encerra a espera por uma permissão', (tester) async {
+      watchWindowLookups();
+      await pumpHub(tester);
+      final container = containerOf(tester);
+      container.read(hubPresenceProvider.notifier).waitForSystem();
+
+      await tell(tester, 'onCloseRequested');
+
+      expect(container.read(hubPresenceProvider), isFalse);
+    });
+
+    testWidgets('guarda o campo em edição, e a janela volta com Esc', (
+      tester,
+    ) async {
+      final lookups = watchWindowLookups();
+      await pumpHub(tester);
+      await tester.tap(find.text('Echo').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ajustes'));
+      await tester.pumpAndSettle();
+      final field = find.byType(TextField).first;
+      await tester.dragUntilVisible(
+        field,
+        find.byType(SingleChildScrollView).first,
+        const Offset(0, -80),
+      );
+      await tester.enterText(field, 'Zanzibar');
+      await tester.pumpAndSettle();
+
+      await tell(tester, 'onCloseRequested');
+
+      expect(
+        preferences.getKeys().any(
+          (key) => '${preferences.get(key)}'.contains('Zanzibar'),
+        ),
+        isTrue,
+      );
+
+      lookups.clear();
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(lookups, contains('getWindowDefinition'));
     });
   });
 

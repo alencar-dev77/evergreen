@@ -124,17 +124,33 @@ class PinImageJanitor {
   const PinImageJanitor({
     required ClipboardRepository repository,
     required PinImageStore store,
+    Iterable<Set<String>>? Function()? safetyCopies,
   }) : _repository = repository,
-       _store = store;
+       _store = store,
+       _safetyCopies = safetyCopies;
 
   final ClipboardRepository _repository;
   final PinImageStore _store;
 
+  /// As imagens que cada cópia "antes de restaurar" cita: elas ficam enquanto
+  /// a cópia existir. Ver `SafetyCopyIndex`.
+  final Iterable<Set<String>>? Function()? _safetyCopies;
+
   void sweep() {
     final wanted = _repository.imageFiles();
+    final orphans = [
+      for (final name in _store.list())
+        if (!wanted.contains(name)) name,
+    ];
+    if (orphans.isEmpty) return;
 
-    for (final name in _store.list()) {
-      if (!wanted.contains(name)) _store.delete(name);
+    final copies = _safetyCopies == null
+        ? const <Set<String>>[]
+        : _safetyCopies();
+    if (copies == null) return;
+
+    for (final name in orphans) {
+      if (!copies.any((copy) => copy.contains(name))) _store.delete(name);
     }
   }
 }

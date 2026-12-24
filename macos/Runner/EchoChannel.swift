@@ -20,7 +20,7 @@ import Speech
 /// do Apple Intelligence (`FoundationModels`). O Dart manda começar, parar e
 /// pedir; a decisão de *como* é toda deste lado.
 ///
-/// O porquê de cada escolha está em `docs/Ideis projeto/echo-transcricao.md`.
+/// O porquê de cada escolha está em `docs/arquitetura/echo-transcricao.md`.
 enum EchoChannel {
   private static let channelName = "echo"
 
@@ -2199,7 +2199,7 @@ enum EchoDiarizer {
 /// em que foi gravado, AAC a 32 kbps: fala humana termina abaixo dos 8 kHz e
 /// soa limpa nessa taxa, e cada minuto custa uns 240 KB em vez dos 3,8 MB das
 /// duas faixas cruas. A conta inteira está em
-/// `docs/Ideis projeto/echo-audio-da-reuniao.md`.
+/// `docs/arquitetura/echo-audio-da-reuniao.md`.
 ///
 /// As faixas começam juntas e a pausa já foi descontada das duas (ver
 /// `EchoStreamOutput.isPaused`): somar amostra com amostra é o que mantém o

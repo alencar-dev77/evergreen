@@ -9,6 +9,27 @@ import 'package:flutter/services.dart';
 abstract final class HubWindowChannel {
   static const _channel = MethodChannel('hub_window');
 
+  /// Escuta o que o lado nativo tem a dizer. Só o engine do Hub é avisado.
+  ///
+  /// [onLeft] só chega com o Hub na tela, e depois de a troca de foco ter
+  /// assentado — ver `leaveObserver`, no lado nativo. [onCloseRequested] é o
+  /// `⌘Q` com o Hub selecionado — ver `requestClose`.
+  static void listen({
+    required VoidCallback onLeft,
+    required VoidCallback onCloseRequested,
+  }) {
+    _channel.setMethodCallHandler((call) async {
+      switch (call.method) {
+        case 'onAppLeft':
+          onLeft();
+        case 'onCloseRequested':
+          onCloseRequested();
+      }
+    });
+  }
+
+  static void stopListening() => _channel.setMethodCallHandler(null);
+
   /// Leva o Hub para a tela onde o cursor está, se ele estiver escondido.
   ///
   /// Chamar antes de exibir a janela. Falhas são engolidas de propósito: uma

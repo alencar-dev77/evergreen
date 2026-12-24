@@ -4,7 +4,9 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/providers.dart';
+import '../../../../core/system/do_not_disturb_service.dart';
 import '../../../../shared/widgets/eg_button.dart';
+import '../viewmodels/hub_presence_view_model.dart';
 import '../../../../shared/widgets/eg_confirm_dialog.dart';
 import '../../../../shared/widgets/eg_settings_card.dart';
 import '../../../../shared/widgets/eg_settings_row.dart';
@@ -58,6 +60,9 @@ Future<void> confirmUninstall(BuildContext context, WidgetRef ref) async {
   // tirar a tela do aplicativo da árvore, e um `ref.read` de widget
   // desmontado lança — o sim não desinstalaria nada.
   final service = ref.read(uninstallServiceProvider);
+  final doNotDisturb = ref.read(doNotDisturbServiceProvider);
+  final hub = ref.read(hubPresenceProvider.notifier);
+  final navigator = Navigator.of(context, rootNavigator: true);
   try {
     final confirmed = await EgConfirmDialog.show(
       context,
@@ -71,8 +76,27 @@ Future<void> confirmUninstall(BuildContext context, WidgetRef ref) async {
     );
     if (!confirmed) return;
 
+    // Sem o app, ninguém mais desligaria o Não Perturbe que o Focus ligou.
+    // A Central de Controle pode tirar o Evergreen da frente, e o Hub sairia
+    // de cena levando o aviso abaixo.
+    hub.waitForSystem();
+    final silence = await doNotDisturb.turnOff();
+    if (silence != DoNotDisturbResult.done) {
+      if (!navigator.mounted) return;
+      final anyway = await EgConfirmDialog.show(
+        navigator.context,
+        title: 'O Não Perturbe continua ligado',
+        message:
+            'O Focus o ligou, e o macOS não deixou o Evergreen desligar. '
+            'Desligue na Central de Controle: sem o app, ele fica ligado até '
+            'você mudar.',
+        confirmLabel: 'Desinstalar assim mesmo',
+      );
+      if (!anyway) return;
+    }
     await service.uninstall();
   } finally {
+    hub.systemAnswered();
     _asking = false;
   }
 }

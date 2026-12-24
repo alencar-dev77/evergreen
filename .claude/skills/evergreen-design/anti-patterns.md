@@ -7,14 +7,16 @@ Use este arquivo como checklist final antes de considerar qualquer tela, compone
 - ❌ **Não centralizar conteúdo de trabalho.** Listas, formulários, painéis de configuração e áreas de conteúdo principal nunca são centralizados na largura da janela — isso é vocabulário de site/documento, não de ferramenta desktop. Ver `spacing.md` para a exceção legítima (modais pequenos).
 - ❌ **Não criar layouts de landing page.** Nada de seção "hero", CTA gigante, texto de marketing ("Transforme sua produtividade!"), carrossel de destaques, ou qualquer estrutura pensada para "converter visitante", porque não existe visitante — existe usuário que já decidiu usar o app.
   **Exceção decidida em conversa (v0.8.3+): a apresentação de boas-vindas.** Na
-  primeira abertura de cada build instalada — instalação ou atualização —, o
+  primeira abertura depois de instalar, o
   Hub mostra os seis painéis, um por tela, com o print do painel de verdade, duas linhas e o
   atalho. O argumento acima ("não existe visitante") vale para todo o resto do
   app justamente porque esta tela existe: é aqui que a pessoa deixa de ser
-  visitante. Ela roda **uma vez por build**, como a abertura animada — a
-  atualização pode trazer painel novo, e era uma vez na vida até o Nest
-  entrar nela sem alcançar quem já usava o app. Pular conta como visto até a
-  próxima build — quem fechou respondeu, não adiou.
+  visitante. Ela roda **uma vez por instalação**; pular conta como visto — quem
+  fechou respondeu, não adiou —, e "Ver apresentação", na tela do aplicativo,
+  a traz de volta. Quem atualiza vê as **novidades** (`HubHighlights`): uma
+  tela só, sem carrossel, com o que mudou para quem usa e um botão. Imagem ali
+  é só para recurso novo ou mudança grande de layout; o resto é texto, e versão
+  sem nada visível não mostra a tela.
   A alavanca `kAlwaysShowOnboarding` (em `onboarding_repository.dart`) força a
   apresentação em toda abertura para trabalhar nela; nasce `false` e um teste
   falha se alguém subir com `true`.
@@ -25,10 +27,11 @@ Use este arquivo como checklist final antes de considerar qualquer tela, compone
 ## Cor
 
 - ❌ **Não usar gradientes chamativos.** Nada de gradiente multi-hue, diagonal, ou "roxo-para-azul genérico de app de IA" em botões, fundos ou ícones. O único gradiente aceitável é sutilíssimo, para evitar banding em superfícies grandes, imperceptível como "gradiente".
-  **Uma exceção, e só uma: o palco da apresentação de boas-vindas**
+  **Uma exceção, e só uma: o palco do print (`PanelShotStage`), na apresentação
+  de boas-vindas e nas novidades**
   (`AppGradients.onboardingStage`), que vai do preto ao verde na diagonal e é
-  para ser visto como gradiente. Ele passa porque não é tela de trabalho — é a
-  única vez em que o Evergreen se apresenta, e nela o verde da marca é o
+  para ser visto como gradiente. Ele passa porque não é tela de trabalho — é
+  onde o Evergreen fala de si mesmo, e ali o verde da marca é o
   assunto, não um estado. Mesmo assim é contido: para no `greenShade` e não
   chega no accent, para o print que fica em cima continuar sendo a coisa mais
   clara da composição.

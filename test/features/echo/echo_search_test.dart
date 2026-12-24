@@ -1,17 +1,20 @@
 import 'package:evergreen/app/providers.dart';
-import 'package:evergreen/core/app_info.dart';
 import 'package:evergreen/core/design/app_theme.dart';
 import 'package:evergreen/core/design/eg_tokens.dart';
 import 'package:evergreen/core/storage/app_database.dart';
+import 'package:evergreen/core/window/hub_destination.dart';
 import 'package:evergreen/features/echo/data/echo_repository.dart';
+import 'package:evergreen/features/echo/models/echo_tab.dart';
 import 'package:evergreen/features/echo/models/meeting.dart';
 import 'package:evergreen/features/echo/models/meeting_segment.dart';
 import 'package:evergreen/features/echo/models/transcription_language.dart';
 import 'package:evergreen/features/echo/presentation/viewmodels/echo_library_view_model.dart';
 import 'package:evergreen/features/echo/presentation/widgets/echo_search_results.dart';
 import 'package:evergreen/features/home/models/evergreen_module.dart';
+import 'package:evergreen/features/home/presentation/viewmodels/hub_intro_view_model.dart';
 import 'package:evergreen/features/home/presentation/views/hub_view.dart';
 import 'package:evergreen/features/home/presentation/widgets/hub_detail_region.dart';
+import 'package:evergreen/shared/feature_flags.dart';
 import 'package:evergreen/shared/widgets/eg_search_field.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -20,6 +23,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqlite3/sqlite3.dart';
 
+import '../home/already_introduced.dart';
 import '../pin/fake_clipboard_repository.dart';
 import 'fake_echo_audio.dart';
 import 'fake_echo_channel.dart';
@@ -41,7 +45,7 @@ void main() {
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({
-      'app.onboarding_seen_build': AppInfo.readBuildStamp(),
+      ...alreadyIntroduced(),
       'app.user_name': 'Lucas',
     });
     preferences = await SharedPreferences.getInstance();
@@ -116,7 +120,11 @@ void main() {
 
   tearDown(() => db.close());
 
-  Future<ProviderContainer> pumpHub(WidgetTester tester) async {
+  /// Com [navigate], o Hub já está nas reuniões do Echo; sem, onde ele nasceu.
+  Future<ProviderContainer> pumpHub(
+    WidgetTester tester, {
+    bool navigate = true,
+  }) async {
     tester.view.physicalSize = const Size(1440, 900);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -140,10 +148,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text(EvergreenModule.echo.name));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Reuniões'));
-    await tester.pumpAndSettle();
+    if (navigate) {
+      await tester.tap(find.text(EvergreenModule.echo.name));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Reuniões'));
+      await tester.pumpAndSettle();
+    }
 
     return ProviderScope.containerOf(tester.element(find.byType(HubView)));
   }
@@ -478,5 +488,195 @@ void main() {
     await pumpHub(tester);
 
     expect(find.byType(EgSearchField), findsNothing);
+  });
+
+  /// O painel do Echo pede um lugar e o Hub vai até ele — nascendo com o
+  /// pedido no disco, ou já de pé, avisado pelo canal entre janelas.
+  group('quem vem do painel do Echo', () {
+    const windows = MethodChannel('mixin.one/desktop_multi_window/channels');
+
+    /// O lado nativo do canal entre janelas: devolve o aviso a quem o escuta.
+    void connectWindows() {
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(windows, (call) async {
+        if (call.method != 'invokeMethod') return null;
+        await messenger.handlePlatformMessage(
+          windows.name,
+          windows.codec.encodeMethodCall(
+            MethodCall('methodCall', call.arguments),
+          ),
+          null,
+        );
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(windows, null));
+    }
+
+    Future<void> goTo(WidgetTester tester, {String? tab, int? id}) async {
+      await HubDestination.request('echo', tab: tab, itemId: id);
+      await tester.pumpAndSettle();
+    }
+
+    int recordMeeting() => repository
+        .insert(
+          Meeting(
+            title: 'Reunião nova',
+            startedAt: DateTime.now(),
+            durationMs: 60000,
+            language: TranscriptionLanguage.ptBR,
+            segments: const [
+              MeetingSegment(
+                speaker: Speaker.others,
+                startMs: 0,
+                endMs: 2000,
+                text: 'Quem fica com a proposta?',
+              ),
+            ],
+          ),
+        )
+        .id!;
+
+    testWidgets('o Hub nasce com a reunião aberta', (tester) async {
+      final id = recordMeeting();
+      // Pelo disco, sem aviso: não há Hub de pé para ouvi-lo.
+      await preferences.setString(
+        'hub.pending_module',
+        'echo/${EchoTab.meetings}/$id',
+      );
+
+      final container = await pumpHub(tester, navigate: false);
+
+      expect(container.read(echoLibraryViewModelProvider).selectedId, id);
+      expect(find.byType(EgSearchField), findsOneWidget);
+      expect(find.byType(HubDetailRegion), findsOneWidget);
+    });
+
+    testWidgets('com o Hub já no Echo, a reunião nova aparece e abre', (
+      tester,
+    ) async {
+      connectWindows();
+      final container = await pumpHub(tester);
+      await type(tester, 'roadmap');
+      await tester.tap(find.text('Ajustes'));
+      await tester.pumpAndSettle();
+
+      final id = recordMeeting();
+      await goTo(tester, tab: EchoTab.meetings, id: id);
+
+      final state = container.read(echoLibraryViewModelProvider);
+      expect(state.selected?.title, 'Reunião nova');
+      expect(state.isSearching, isFalse);
+      expect(find.byType(HubDetailRegion), findsOneWidget);
+    });
+
+    testWidgets('a busca de pé sai do campo também', (tester) async {
+      connectWindows();
+      await pumpHub(tester);
+      await type(tester, 'roadmap');
+
+      await goTo(tester, tab: EchoTab.meetings, id: planningId);
+
+      expect(find.byType(EchoSearchResults), findsNothing);
+      expect(tester.widget<TextField>(searchField()).controller!.text, isEmpty);
+    });
+
+    testWidgets('a leitura troca para a reunião pedida', (tester) async {
+      connectWindows();
+      final container = await pumpHub(tester);
+      await goTo(tester, tab: EchoTab.meetings, id: planningId);
+
+      final id = recordMeeting();
+      await goTo(tester, tab: EchoTab.meetings, id: id);
+
+      expect(container.read(echoLibraryViewModelProvider).selectedId, id);
+      expect(find.byType(HubDetailRegion), findsOneWidget);
+    });
+
+    testWidgets('dois pedidos seguidos não emudecem o teclado', (tester) async {
+      connectWindows();
+      await pumpHub(tester);
+      await goTo(tester, tab: EchoTab.meetings, id: planningId);
+      await goTo(tester, tab: EchoTab.meetings, id: planningId);
+      await goTo(tester, tab: EchoTab.meetings, id: planningId);
+      expect(find.byType(HubDetailRegion), findsOneWidget);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(HubDetailRegion), findsNothing);
+    });
+
+    testWidgets('a reunião guardada com o Hub na lista aparece nela', (
+      tester,
+    ) async {
+      connectWindows();
+      final container = await pumpHub(tester);
+      await goTo(tester, tab: EchoTab.meetings, id: planningId);
+
+      recordMeeting();
+      await HubDestination.announceMeetings();
+      await tester.pumpAndSettle();
+
+      final state = container.read(echoLibraryViewModelProvider);
+      expect(state.meetings.map((m) => m.title), contains('Reunião nova'));
+      expect(state.selectedId, planningId, reason: 'a leitura não muda');
+    });
+
+    testWidgets('na primeira abertura da build, a reunião pedida fica', (
+      tester,
+    ) async {
+      // Sem nome, o fim da cena levaria à tela que o pergunta.
+      await preferences.remove('app.user_name');
+      await preferences.setString(
+        'hub.pending_module',
+        'echo/${EchoTab.meetings}/$planningId',
+      );
+
+      final container = await pumpHub(tester, navigate: false);
+
+      expect(container.read(hubIntroViewModelProvider), isFalse);
+      expect(
+        container.read(echoLibraryViewModelProvider).selectedId,
+        planningId,
+      );
+      expect(find.byType(HubDetailRegion), findsOneWidget);
+    }, skip: !FeatureFlags.intro);
+
+    testWidgets('reunião que não existe mais para na lista', (tester) async {
+      connectWindows();
+      await pumpHub(tester);
+
+      await goTo(tester, tab: EchoTab.meetings, id: 9999);
+
+      expect(find.byType(EgSearchField), findsOneWidget);
+      expect(find.byType(HubDetailRegion), findsNothing);
+    });
+
+    testWidgets('pedir os ajustes sai da aba de reuniões', (tester) async {
+      connectWindows();
+      await pumpHub(tester);
+      expect(find.byType(EgSearchField), findsOneWidget);
+
+      await goTo(tester, tab: EchoTab.settings);
+
+      expect(find.byType(EgSearchField), findsNothing);
+    });
+
+    testWidgets('o que estava sendo escrito é guardado antes de trocar', (
+      tester,
+    ) async {
+      connectWindows();
+      await pumpHub(tester);
+      await tester.tap(find.text('Ajustes'));
+      await tester.pumpAndSettle();
+      final vocabulary = find.byType(TextField).first;
+      await tester.tap(vocabulary);
+      await tester.enterText(vocabulary, 'Riverpod');
+
+      await goTo(tester, tab: EchoTab.meetings, id: planningId);
+
+      expect(preferences.getString('echo.vocabulary'), 'Riverpod');
+    });
   });
 }

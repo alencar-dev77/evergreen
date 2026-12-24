@@ -16,6 +16,8 @@ class PinHintBar extends StatelessWidget {
     this.hasTypes = false,
     this.isSelectedPinned = false,
     this.isGeneratorSelected = false,
+    this.isSensitive = false,
+    this.isRevealed = true,
   });
 
   final bool isPreviewOpen;
@@ -26,6 +28,13 @@ class PinHintBar extends StatelessWidget {
   /// para uma linha que ainda não é um item, e o `⌘G` — que em qualquer outro
   /// lugar não faz nada — é justamente o que a linha tem de próprio.
   final bool isGeneratorSelected;
+
+  /// O item selecionado é sigiloso: ele não fixa nem tem apelido, e o que há a
+  /// ensinar ali é o `⌘B`.
+  final bool isSensitive;
+
+  /// O texto do sigiloso está à mostra — muda o verbo do `⌘B`.
+  final bool isRevealed;
 
   /// O item selecionado já está fixado.
   ///
@@ -93,6 +102,14 @@ class PinHintBar extends StatelessWidget {
     EgHint(keys: ['↑↓']),
   ];
 
+  /// `⌘B` no sigiloso, `⌘P` em todos os outros.
+  EgHint get _itemAction => isSensitive
+      ? EgHint(keys: const ['⌘B'], label: isRevealed ? 'esconder' : 'mostrar')
+      : EgHint(
+          keys: const ['⌘P'],
+          label: isSelectedPinned ? 'desfixar' : 'fixar',
+        );
+
   /// Com o item aberto, a linha fala **do item**: renomear, (des)fixar e
   /// voltar.
   ///
@@ -100,8 +117,8 @@ class PinHintBar extends StatelessWidget {
   /// item está lendo o item, e é sobre ele que a dúvida aparece. Foi a régua
   /// que impôs a escolha: cinco dicas com rótulo não cabem em linha nenhuma.
   List<EgHint> get _itemHints => [
-    EgHint(keys: const ['⌘P'], label: isSelectedPinned ? 'desfixar' : 'fixar'),
-    const EgHint(keys: ['⌘R'], label: 'apelido'),
+    _itemAction,
+    if (!isSensitive) const EgHint(keys: ['⌘R'], label: 'apelido'),
     const EgHint(keys: ['tab'], label: 'voltar'),
     const EgHint(keys: ['tab']),
   ];
@@ -111,13 +128,13 @@ class PinHintBar extends StatelessWidget {
   List<EgHint> get _listHints => [
     if (canMovePinned) const EgHint(keys: ['⌥↑↓'], label: 'mover'),
     if (hasTypes) const EgHint(keys: ['←→'], label: 'filtro'),
-    EgHint(keys: const ['⌘P'], label: isSelectedPinned ? 'desfixar' : 'fixar'),
+    _itemAction,
     const EgHint(keys: ['tab'], label: 'ver'),
     // O par vertical só quando o ⌥↑↓ não o está desenhando ao lado.
     if (!canMovePinned) const EgHint(keys: ['↑↓']),
     // As variantes curtas, para o caso de a linha já estar cheia.
     const EgHint(keys: ['tab']),
-    const EgHint(keys: ['⌘P']),
+    if (!isSensitive) const EgHint(keys: ['⌘P']),
     const EgHint(keys: ['enter']),
   ];
 

@@ -43,6 +43,9 @@ class FocusSettingsViewModel extends Notifier<FocusSettings> {
   Future<void> setAlertOnScreen(bool value) =>
       _update(state.copyWith(alertOnScreen: value));
 
+  Future<void> setUnsilenceOnPause(bool value) =>
+      _update(state.copyWith(unsilenceOnPause: value));
+
   Future<void> _update(FocusSettings settings) async {
     state = settings;
     await _repository.save(settings);

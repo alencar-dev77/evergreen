@@ -278,6 +278,43 @@ class EchoLibraryViewModel extends Notifier<EchoLibraryState> {
     await _syncSummary();
   }
 
+  /// Traz a lista em dia e escolhe a reunião [id], se ela ainda existe — é o
+  /// "Abrir no Hub" do painel. Devolve se havia o que abrir.
+  ///
+  /// À parte do [load] por duas razões. O [load] só roda quando a tela do Echo
+  /// nasce, e com o Hub já nela a reunião recém-gravada não estaria na lista. E
+  /// ele espera o canal nativo antes de entregar as reuniões: a leitura
+  /// abriria vazia.
+  ///
+  /// A busca de pé sai: a reunião pedida pode não estar entre os resultados, e
+  /// a lista ficaria sem nenhuma linha marcada.
+  bool reveal(int? id) {
+    final meetings = _repository.loadAll();
+    final found = id != null && meetings.any((meeting) => meeting.id == id);
+
+    state = state.copyWith(
+      meetings: meetings,
+      selectedId: found ? id : null,
+      query: '',
+      results: const [],
+      clearActiveEntry: true,
+      clearJump: true,
+    );
+    return found;
+  }
+
+  /// Traz a lista em dia sem mexer no que se está lendo ou buscando — uma
+  /// reunião acabou de ser guardada pela janela flutuante.
+  void refresh() {
+    final meetings = _repository.loadAll();
+    final stillThere = meetings.any(
+      (meeting) => meeting.id == state.selectedId,
+    );
+
+    state = state.copyWith(meetings: meetings, clearSelection: !stillThere);
+    _refreshSearch();
+  }
+
   /// Escolhe a reunião pela lista — e esquece o último salto da busca.
   ///
   /// O salto é de um gesto só. Sobrando no estado, abrir a mesma reunião pela
@@ -408,8 +445,15 @@ class EchoLibraryViewModel extends Notifier<EchoLibraryState> {
     _refreshSearch();
   }
 
+  /// Apaga a reunião, e o áudio dela sai junto: quem varre é a janela 0.
   void delete(int id) {
+    final startedAt = _repository.findById(id)?.startedAt;
     _repository.delete(id);
+    // O parágrafo do Track sobre o dia fala desta reunião.
+    if (startedAt != null) {
+      unawaited(ref.read(trackSummaryCacheProvider).remove(startedAt));
+    }
+    unawaited(ref.read(moduleSettingsNotifierProvider).echoMeetingsRemoved());
 
     final meetings = _repository.loadAll();
     final stillThere = meetings.any(
@@ -424,18 +468,12 @@ class EchoLibraryViewModel extends Notifier<EchoLibraryState> {
     _refreshSearch();
   }
 
-  /// Apaga tudo o que não está guardado. O áudio sai na varredura seguinte do
-  /// `EchoAudioJanitor`, como em qualquer outro jeito de apagar a reunião.
+  /// Apaga tudo o que não está guardado, e o áudio junto, como no [delete].
   void clear() {
     _repository.clearAll();
-
-    final meetings = _repository.loadAll();
-    final stillThere = meetings.any(
-      (meeting) => meeting.id == state.selectedId,
-    );
-
-    state = state.copyWith(meetings: meetings, clearSelection: !stillThere);
-    _refreshSearch();
+    unawaited(ref.read(trackSummaryCacheProvider).clear());
+    unawaited(ref.read(moduleSettingsNotifierProvider).echoMeetingsRemoved());
+    refresh();
   }
 
   /// Põe na área de transferência a face aberta da reunião.

@@ -40,6 +40,9 @@ class FakeEchoChannel implements EchoChannel {
 
   /// Um erro que não é `EchoException` na transcrição — o banco, o disco.
   Object? transcribeThrows;
+
+  /// Segura a transcrição até o teste soltar.
+  Completer<void>? transcribeGate;
   bool didCancel = false;
   bool didPause = false;
   bool didResume = false;
@@ -102,11 +105,14 @@ class FakeEchoChannel implements EchoChannel {
   /// Quais permissões foram pedidas, na ordem — é o que os testes verificam.
   List<String> requested = [];
 
+  /// O que o sistema responde a cada pedido.
+  PermissionStatus answer = PermissionStatus.granted;
+
   @override
   Future<EchoCapabilities> requestMicrophone() async {
     requested.add('microphone');
     capabilitiesValue = EchoCapabilities(
-      microphone: PermissionStatus.granted,
+      microphone: answer,
       screenRecording: capabilitiesValue.screenRecording,
       summaries: capabilitiesValue.summaries,
     );
@@ -118,7 +124,7 @@ class FakeEchoChannel implements EchoChannel {
     requested.add('screenRecording');
     capabilitiesValue = EchoCapabilities(
       microphone: capabilitiesValue.microphone,
-      screenRecording: PermissionStatus.granted,
+      screenRecording: answer,
       summaries: capabilitiesValue.summaries,
     );
     return capabilitiesValue;
@@ -159,6 +165,7 @@ class FakeEchoChannel implements EchoChannel {
     required String locale,
     List<String> vocabulary = const [],
   }) async {
+    await transcribeGate?.future;
     if (transcribeThrows != null) throw transcribeThrows!;
     if (failWith != null) throw failWith!;
     transcribedWithVocabulary = vocabulary;
