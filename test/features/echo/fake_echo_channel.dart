@@ -40,6 +40,9 @@ class FakeEchoChannel implements EchoChannel {
 
   /// Um erro que não é `EchoException` na transcrição — o banco, o disco.
   Object? transcribeThrows;
+
+  /// Segura a transcrição até o teste soltar.
+  Completer<void>? transcribeGate;
   bool didCancel = false;
   bool didPause = false;
   bool didResume = false;
@@ -162,6 +165,7 @@ class FakeEchoChannel implements EchoChannel {
     required String locale,
     List<String> vocabulary = const [],
   }) async {
+    await transcribeGate?.future;
     if (transcribeThrows != null) throw transcribeThrows!;
     if (failWith != null) throw failWith!;
     transcribedWithVocabulary = vocabulary;

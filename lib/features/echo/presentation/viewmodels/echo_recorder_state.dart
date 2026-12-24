@@ -32,6 +32,7 @@ class EchoRecorderState {
     this.isStarting = false,
     this.isSeparatingVoices = false,
     this.isTranscribingLive = false,
+    this.isQuitting = false,
     this.lastMeeting,
     this.errorMessage,
   });
@@ -81,6 +82,9 @@ class EchoRecorderState {
   /// pergunta antes de oferecer a transcrição.
   final bool isTranscribingLive;
 
+  /// Pediram para encerrar o Evergreen, e ele espera esta reunião ser guardada.
+  final bool isQuitting;
+
   /// A reunião recém-transcrita, para o painel oferecer o caminho até ela.
   final Meeting? lastMeeting;
 
@@ -115,6 +119,7 @@ class EchoRecorderState {
     bool? isStarting,
     bool? isSeparatingVoices,
     bool? isTranscribingLive,
+    bool? isQuitting,
     bool clearSpectrum = false,
     Meeting? lastMeeting,
     String? errorMessage,
@@ -131,6 +136,7 @@ class EchoRecorderState {
       isStarting: isStarting ?? this.isStarting,
       isSeparatingVoices: isSeparatingVoices ?? this.isSeparatingVoices,
       isTranscribingLive: isTranscribingLive ?? this.isTranscribingLive,
+      isQuitting: isQuitting ?? this.isQuitting,
       lastMeeting: clearMeeting ? null : (lastMeeting ?? this.lastMeeting),
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
     );

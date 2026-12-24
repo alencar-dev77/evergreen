@@ -510,7 +510,9 @@ class _EchoOverlayViewState extends ConsumerState<EchoOverlayView> {
     EchoPhase.idle => 'Sua voz e a reunião, em faixas separadas',
     EchoPhase.recording => 'Fechar o painel não para a gravação',
     EchoPhase.transcribing =>
-      state.isSeparatingVoices
+      state.isQuitting
+          ? 'O Evergreen fecha quando terminar'
+          : state.isSeparatingVoices
           ? 'Separando as vozes — da primeira vez, demora mais'
           : 'Pode levar alguns minutos',
     EchoPhase.done =>
