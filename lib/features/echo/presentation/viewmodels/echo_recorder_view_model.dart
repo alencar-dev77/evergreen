@@ -290,9 +290,10 @@ class EchoRecorderViewModel extends Notifier<EchoRecorderState> {
 
   /// Para de gravar, transcreve e guarda.
   ///
-  /// O áudio só é apagado depois de a transcrição estar no banco. Se qualquer
-  /// coisa falhar antes disso, ele fica onde está — apagar aqui transformaria
-  /// "a transcrição deu errado" em "a reunião se perdeu".
+  /// As faixas cruas saem do disco em todo caminho: depois de a transcrição
+  /// estar no banco, ou quando ela falha. Não há retranscrição, então guardá-las
+  /// só deixaria no disco um áudio que ninguém vai usar — e a `PRIVACY.md`
+  /// promete que ele não fica.
   ///
   /// Com um início ainda sem resposta, espera por ele: é o que faz desligar o
   /// módulo nesse intervalo parar a gravação que estava subindo.
@@ -361,17 +362,13 @@ class EchoRecorderViewModel extends Notifier<EchoRecorderState> {
       // Só agora: o texto está salvo, e as faixas cruas viram andaime — o que
       // fica para ouvir é a cópia comprimida, com 1/15 do tamanho.
       //
-      // Menos quando não saiu texto nenhum. Transcrição vazia é falha na
-      // prática — apagar o áudio ali seria jogar fora a única cópia do que foi
-      // dito, por causa de um problema que pode ser de permissão, de saída de
-      // som ou do próprio reconhecimento. Fica em disco até a varredura do
-      // próximo início — e só até lá: não há retranscrição, então a tela não
-      // pode prometer que ele foi guardado.
+      // Sem texto nenhum não há o que ouvir, e as faixas saem sem deixar
+      // cópia.
       var saved = meeting;
       if (segments.isNotEmpty) {
         saved = await _archive(meeting, files, startedAt);
-        await _channel.deleteAudio(files.paths);
       }
+      await _channel.deleteAudio(files.paths);
 
       _startedAt = null;
 
@@ -395,13 +392,13 @@ class EchoRecorderViewModel extends Notifier<EchoRecorderState> {
         errorMessage: warning,
       );
     } on EchoException catch (error) {
+      await _discardRaw(files);
       _startedAt = null;
       if (inserted != null) return _savedDespite(inserted);
       state = state.copyWith(
         phase: EchoPhase.failed,
-        // Dizia "o áudio foi preservado em disco", e não era verdade: a
-        // varredura da abertura seguinte apaga as faixas cruas, e nenhum
-        // caminho as transcreve de novo.
+        // As faixas cruas acabaram de sair, e nenhum caminho as transcreve
+        // de novo.
         errorMessage: files == null ? error.message : '${error.message}$_lost',
       );
     } on Object catch (error, stack) {
@@ -410,6 +407,7 @@ class EchoRecorderViewModel extends Notifier<EchoRecorderState> {
       // sempre, e o `⌘⇧E` sem gravar de novo porque `isBusy` continuava de pé.
       // O registro leva só o tipo do erro, pelo `AppLog.describe`.
       AppLog.error('echo.stop', error, stack);
+      await _discardRaw(files);
       _startedAt = null;
       if (inserted != null) return _savedDespite(inserted);
       state = state.copyWith(
@@ -420,6 +418,20 @@ class EchoRecorderViewModel extends Notifier<EchoRecorderState> {
       // A limpeza do teto pode ter levado uma reunião antiga, e um pedido de
       // varredura feito durante a transcrição foi recusado: os dois saem aqui.
       sweepAudio();
+    }
+  }
+
+  /// Apaga as faixas cruas de uma gravação que falhou.
+  ///
+  /// Falhar aqui não muda o que a tela diz: a varredura da abertura seguinte
+  /// (`cleanOrphanAudio`) é a rede.
+  Future<void> _discardRaw(RecordingFiles? files) async {
+    if (files == null) return;
+
+    try {
+      await _channel.deleteAudio(files.paths);
+    } on Object catch (error, stack) {
+      AppLog.error('echo.discard', error, stack);
     }
   }
 

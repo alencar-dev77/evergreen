@@ -16,8 +16,8 @@ enum EchoPhase {
   /// Transcrição pronta e salva.
   done,
 
-  /// Alguma coisa falhou. O áudio cru não fica guardado: a varredura da
-  /// abertura seguinte o apaga.
+  /// Alguma coisa falhou. O áudio cru não fica guardado: ele é apagado
+  /// junto com a falha.
   failed,
 }
 

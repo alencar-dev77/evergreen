@@ -119,10 +119,10 @@ void main() {
     await viewModel().stopAndTranscribe();
 
     expect(state().phase, EchoPhase.failed);
-    // A varredura da abertura seguinte apaga as faixas cruas, e nenhum
-    // caminho as transcreve de novo: prometer o áudio seria mentir.
+    // As faixas cruas saem ali mesmo, e nenhum caminho as transcreve de novo:
+    // prometer o áudio seria mentir.
     expect(state().errorMessage, contains('não fica guardado'));
-    expect(channel.deletedAudio, isEmpty);
+    expect(channel.deletedAudio, ['/tmp/mic.caf', '/tmp/sistema.caf']);
     expect(SqliteEchoRepository(db).loadAll(), isEmpty);
   });
 
@@ -134,6 +134,7 @@ void main() {
 
     expect(state().phase, EchoPhase.failed);
     expect(state().isBusy, isFalse);
+    expect(channel.deletedAudio, ['/tmp/mic.caf', '/tmp/sistema.caf']);
 
     // E dá para gravar de novo.
     channel.transcribeThrows = null;
@@ -687,14 +688,14 @@ void main() {
       expect(channel.deletedAudio, isNotEmpty);
     });
 
-    test('sem fala reconhecida, nada é guardado para ouvir', () async {
+    test('sem fala reconhecida, nada é guardado e as faixas saem', () async {
       channel.segments = const [];
 
       await viewModel().start();
       await viewModel().stopAndTranscribe();
 
       expect(channel.archivedTo, isNull);
-      expect(channel.deletedAudio, isEmpty);
+      expect(channel.deletedAudio, ['/tmp/mic.caf', '/tmp/sistema.caf']);
     });
   });
 }
