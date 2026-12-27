@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
+import '../../../core/storage/plain_file_name.dart';
 import '../models/echo_audio_retention.dart';
 import 'echo_repository.dart';
 
@@ -36,13 +37,17 @@ class LocalEchoAudioStore implements EchoAudioStore {
   final Directory directory;
 
   @override
-  String pathOf(String fileName) => p.join(directory.path, fileName);
+  String pathOf(String fileName) =>
+      PlainFileName.join(directory.path, fileName);
 
   @override
-  bool exists(String fileName) => File(pathOf(fileName)).existsSync();
+  bool exists(String fileName) =>
+      PlainFileName.isValid(fileName) && File(pathOf(fileName)).existsSync();
 
   @override
   void delete(String fileName) {
+    if (!PlainFileName.isValid(fileName)) return;
+
     final file = File(pathOf(fileName));
     if (file.existsSync()) file.deleteSync();
   }
