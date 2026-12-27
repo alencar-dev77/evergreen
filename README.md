@@ -468,22 +468,10 @@ O app está completo com os sete módulos. Estes são limites, não pendências:
 
 ## Contribuindo
 
-Issues com bug, dúvida ou ideia são muito bem-vindas — para bug, cole junto o
-texto do **Copiar diagnóstico** (Configurações → Aplicativo → Diagnóstico).
-
-Para mandar código:
-
-1. Faça um fork e crie a sua branch a partir da `validation`.
-2. Antes de abrir a PR, rode `./scripts/verificar` — a suíte só roda
-   no CI na promoção para a `main`, então é a sua máquina que segura a barra.
-3. Abra a PR para a **`validation`**. A label de versão (`bump:patch`,
-   `bump:minor` ou `bump:major`) quem põe é o mantenedor.
-
-As convenções do projeto (arquitetura, regras de UI, por que cada decisão foi
-tomada) estão no [AGENTS.md](AGENTS.md), em [.claude/rules/](.claude/rules/) e em
-[docs/](docs/). A interface é em
-português do Brasil. Ao contribuir, você concorda em licenciar a sua
-contribuição sob a mesma GPL-3.0 do projeto.
+Bug, dúvida ou ideia: abra uma
+[issue](https://github.com/alencar-dev77/evergreen/issues/new/choose). Para mandar
+código, comece pelo [CONTRIBUTING.md](CONTRIBUTING.md). Falha de segurança vai pelo
+relato privado, descrito na [SECURITY.md](SECURITY.md).
 
 ## Apoie o projeto
 
