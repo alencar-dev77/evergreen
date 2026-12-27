@@ -1,0 +1,21 @@
+name: Ideia
+description: Um ajuste em algo que o Evergreen já faz.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        O Evergreen tem escopo fechado: **módulo novo não entra**. Melhoria no que
+        já existe (Pin, Focus, Leaf, Awake, Echo, Nest, Track e Hub) é bem-vinda.
+  - type: textarea
+    id: problema
+    attributes:
+      label: O que atrapalha hoje
+      description: A situação em que você sentiu falta disso.
+    validations:
+      required: true
+  - type: textarea
+    id: ideia
+    attributes:
+      label: Como poderia ser
+    validations:
+      required: true

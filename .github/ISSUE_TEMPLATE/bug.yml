@@ -1,0 +1,63 @@
+name: Bug
+description: Algo não funciona como deveria.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Esta issue é pública. Não cole senha, texto copiado nem trecho de reunião.
+        Falha de segurança vai pelo [relato privado](https://github.com/alencar-dev77/evergreen/security/advisories/new).
+  - type: dropdown
+    id: modulo
+    attributes:
+      label: Onde acontece
+      options:
+        - Pin
+        - Focus
+        - Leaf
+        - Awake
+        - Echo
+        - Nest
+        - Track
+        - Hub (Configurações)
+        - Menu da barra, instalação ou atualização
+        - Não sei
+    validations:
+      required: true
+  - type: textarea
+    id: problema
+    attributes:
+      label: O que acontece
+      description: E o que você esperava que acontecesse.
+    validations:
+      required: true
+  - type: textarea
+    id: passos
+    attributes:
+      label: Passos para reproduzir
+      placeholder: |
+        1. Abrir o painel do Pin
+        2. …
+    validations:
+      required: true
+  - type: input
+    id: versao
+    attributes:
+      label: Versão do Evergreen
+      description: Em Configurações → Aplicativo, no topo da tela.
+      placeholder: v1.10.27
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: Versão do macOS
+      placeholder: "26.1"
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostico
+    attributes:
+      label: Diagnóstico
+      description: >-
+        Configurações → Aplicativo → Diagnóstico → Copiar. O texto não leva nada
+        do que você guardou no app; confira antes de enviar.
