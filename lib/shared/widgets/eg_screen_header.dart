@@ -195,39 +195,44 @@ class EgMasterSwitch extends StatelessWidget {
     final eg = context.eg;
     final color = value ? eg.colors.accent : eg.colors.textTertiary;
 
-    return Semantics(
-      label: 'Usar este módulo',
-      toggled: value,
-      child: Container(
-        height: _height,
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.13),
-          borderRadius: eg.shapes.chipAll,
-          border: Border.all(
-            color: color.withValues(alpha: 0.30),
-            width: eg.shapes.hairline,
+    // O nome e o interruptor numa parada só. O "Ativo" ao lado não é lido: é o
+    // mesmo que o estado do interruptor já diz.
+    return MergeSemantics(
+      child: Semantics(
+        label: 'Usar este módulo',
+        child: Container(
+          height: _height,
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.13),
+            borderRadius: eg.shapes.chipAll,
+            border: Border.all(
+              color: color.withValues(alpha: 0.30),
+              width: eg.shapes.hairline,
+            ),
           ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            EgToggle(value: value, onChanged: onChanged),
-            const SizedBox(width: AppSpacing.sm),
-            Flexible(
-              child: Text(
-                value ? 'Ativo' : 'Desligado',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: eg.text.footnote.copyWith(
-                  color: value
-                      ? eg.colors.accentLight
-                      : eg.colors.textSecondary,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              EgToggle(value: value, onChanged: onChanged),
+              const SizedBox(width: AppSpacing.sm),
+              Flexible(
+                child: ExcludeSemantics(
+                  child: Text(
+                    value ? 'Ativo' : 'Desligado',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: eg.text.footnote.copyWith(
+                      color: value
+                          ? eg.colors.accentLight
+                          : eg.colors.textSecondary,
+                    ),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(width: AppSpacing.xxs),
-          ],
+              const SizedBox(width: AppSpacing.xxs),
+            ],
+          ),
         ),
       ),
     );

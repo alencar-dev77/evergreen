@@ -56,7 +56,9 @@ tela. Também: [temas](../../docs/design/THEMING.md) e
 ## Leitor de tela
 
 - **Quem anuncia é o `EgHoverable`**: papel, estado e uma etiqueta só.
-  `semanticLabel` substitui o que os filhos diriam.
+  `semanticLabel` substitui o que os filhos diriam, e o toque é devolvido ao nó.
+- A `EgSettingsRow` funde rótulo e controle, menos com `EgSegmentedControl`: cada
+  opção é uma parada.
 - `selected` é `true` ou nada, nunca `false`. `mergeDescendants: false` quando há
   outro clicável dentro.
 - `EgIcon` é decorativo; quem nomeia é o pai. Teste: `semantics_test.dart`.
