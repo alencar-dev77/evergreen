@@ -258,8 +258,27 @@ class FakeEchoChannel implements EchoChannel {
   /// Faz só a limpeza das faixas cruas falhar, com a reunião já guardada.
   EchoException? deleteAudioFailWith;
 
+  /// As reuniões que uma queda interrompeu, e o que o nativo devolve delas.
+  List<DateTime> orphans = const [];
+  RecordingFiles recovered = const RecordingFiles(
+    micPath: '/tmp/orfa-mic.caf',
+    systemPath: '/tmp/orfa-sistema.caf',
+    durationMs: 60000,
+  );
+
   @override
-  Future<void> cleanOrphanAudio() async {}
+  Future<List<DateTime>> orphanRecordings() async => orphans;
+
+  /// As recuperações que o encerrar do app devolveu.
+  final postponed = <DateTime>[];
+
+  @override
+  Future<void> postponeRecovery(DateTime startedAt) async =>
+      postponed.add(startedAt);
+
+  @override
+  Future<RecordingFiles> recoverRecording(DateTime startedAt) async =>
+      recovered;
 
   @override
   void dispose() {

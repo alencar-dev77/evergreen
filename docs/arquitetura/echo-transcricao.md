@@ -408,12 +408,25 @@ são palpite, em campos diferentes. Ver `echo-separacao-de-vozes.md`.
 > argumento de privacidade do último parágrafo.
 
 Grava em `Caches/com.alencardev.evergreen/echo`, não junto do banco: é
-temporário, e o macOS sabe limpar o que ficar para trás. Uma varredura no início
-do app pega o que uma queda no meio de uma reunião deixou.
+temporário, e o macOS sabe limpar o que ficar para trás.
+
+**A reunião interrompida é transcrita na abertura seguinte** (#239): o Mac desligou,
+a sessão foi encerrada ou o app caiu. O `.caf` sem fechar abre inteiro (medido: um
+processo morto com `SIGKILL` aos 60 s deixa 60 s legíveis), e por isso nada segura o
+desligar do Mac. Segurá-lo pediria minutos de espera, de que o macOS desiste, e não
+cobriria uma queda. O `EchoOrphans` acha as faixas pela hora no nome delas, que é
+também a da reunião: é assim que uma queda entre guardar e apagar não cria uma
+segunda.
+
+Aqui a falha não apaga as faixas, porque a causa costuma passar sozinha (o modelo de
+fala sem rede logo depois de ligar o Mac). São três tentativas na mesma abertura e
+até cinco aberturas. A mesma ideia vale para o fim: com o Mac desligando, o serviço
+de fala pode sair antes do app, e o `deleteAudio` espera um minuto. Se o desligar
+foi cancelado, apaga então.
 
 **A ordem é a regra:** a transcrição entra no banco primeiro, o áudio é apagado
 depois. Se a transcrição falhar ou voltar vazia, as faixas saem ali mesmo (na
-falha, a tela avisa que o áudio não ficou): nada as transcreve de novo, e
+falha, a tela avisa que o áudio não ficou): repetir não mudaria a resposta, e
 deixá-las até a abertura seguinte era guardar a voz das pessoas sem uso.
 
 Apagar rápido não é economia de disco (meia hora dá menos de 10 MB comprimido).

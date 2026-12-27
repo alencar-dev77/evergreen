@@ -1,6 +1,6 @@
 # Política de privacidade
 
-Última atualização: 24 de dezembro de 2026.
+Última atualização: 27 de dezembro de 2026.
 
 O Evergreen é um aplicativo para macOS que roda inteiro no seu Mac. Ele não tem
 conta, servidor, sincronização, anúncio nem telemetria. **Quem o desenvolve não
@@ -26,8 +26,10 @@ E duas coisas passam por `~/Library/Caches/com.alencardev.evergreen/`, sem ficar
 
 - o instalador de uma atualização, só enquanto ela baixa;
 - o áudio da reunião, só enquanto o Echo grava e transcreve. Ele sai mesmo
-  quando a transcrição falha; se o Evergreen fechar no meio, sai na próxima
-  abertura.
+  quando a transcrição falha. Se o Evergreen fechar no meio (o Mac desligou, o
+  app caiu), o áudio fica até a próxima abertura, que o transcreve, guarda a
+  reunião e o apaga. Se não conseguir, tenta nas seguintes; depois de cinco
+  tentativas, apaga o áudio sem transcrever.
 
 | Módulo | O que guarda | Por quanto tempo |
 |---|---|---|

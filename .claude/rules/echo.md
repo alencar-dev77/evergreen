@@ -32,6 +32,14 @@ Porquês: [transcrição](../../docs/arquitetura/echo-transcricao.md),
   nunca ao vivo. O `CrossTalkFilter` é a rede.
 - `onLevels` manda o espectro dez vezes por segundo. É medida, nunca animação.
 
+- **Reunião interrompida é transcrita na abertura seguinte** (`EchoOrphans`, #239):
+  o `.caf` sem fechar abre inteiro, e nada segura o desligar do Mac. Ela não ocupa a
+  fase, para dar para gravar enquanto isso; a hora do nome das faixas é a da reunião,
+  e evita guardá-la duas vezes. A que falha fica no disco, por cinco tentativas no
+  máximo, e o painel diz (em repouso, para o Enter gravar). Encerrar no meio não
+  gasta tentativa. Roda também com o Echo desligado, senão o áudio não teria prazo.
+  Com o Mac desligando, o `deleteAudio` espera um minuto.
+
 ## Vozes
 
 - A faixa diz o lado, e é certeza; a voz (`MeetingSegment.voice`, "Pessoa 1") é

@@ -5,6 +5,7 @@ import 'package:evergreen/core/storage/app_database.dart';
 import 'package:evergreen/features/echo/data/echo_channel.dart';
 import 'package:evergreen/features/echo/data/echo_repository.dart';
 import 'package:evergreen/features/echo/models/echo_capabilities.dart';
+import 'package:evergreen/features/echo/models/meeting.dart';
 import 'package:evergreen/features/echo/models/meeting_segment.dart';
 import 'package:evergreen/features/echo/models/voice_separation.dart';
 import 'package:evergreen/features/echo/presentation/viewmodels/echo_recorder_state.dart';
@@ -175,6 +176,237 @@ void main() {
 
     expect(state().isRecording, isFalse);
     expect(state().phase, EchoPhase.done);
+  });
+
+  // O Mac desligou, ou o app caiu, com a reunião em curso (#239).
+  group('reunião interrompida', () {
+    final startedAt = DateTime(2026, 12, 20, 10);
+    List<Meeting> meetings() => SqliteEchoRepository(db).loadAll();
+
+    setUp(() {
+      channel
+        ..orphans = [startedAt]
+        ..onArchive = (destination) =>
+            audio.files.add(destination.split('/').last);
+    });
+
+    test(
+      'é transcrita na abertura, com a hora dela, e as faixas saem',
+      () async {
+        await viewModel().initialize();
+
+        final meeting = meetings().single;
+        expect(meeting.startedAt, startedAt);
+        expect(meeting.durationMs, 60000);
+        expect(meeting.segments, hasLength(2));
+        expect(meeting.hasAudio, isTrue);
+        expect(channel.deletedAudio, channel.recovered.paths);
+        // O painel fica livre, e o Hub fica sabendo.
+        expect(state().phase, EchoPhase.idle);
+        expect(state().lastMeeting, isNull);
+        expect(state().recoveredCount, 1);
+      },
+    );
+
+    test('a que já estava guardada não vira duas', () async {
+      channel.stopped = RecordingFiles(
+        micPath: '/tmp/mic.caf',
+        systemPath: '/tmp/sistema.caf',
+        durationMs: 90000,
+        startedAt: startedAt,
+      );
+      // A queda veio depois de guardar, antes de as faixas saírem.
+      channel.deleteAudioFailWith = const EchoException('x', 'caiu');
+      await viewModel().start();
+      await viewModel().stopAndTranscribe();
+      expect(meetings(), hasLength(1));
+
+      channel.deleteAudioFailWith = null;
+      await viewModel().initialize();
+
+      expect(meetings(), hasLength(1));
+      expect(channel.deletedAudio, channel.recovered.paths);
+    });
+
+    test('dá para gravar enquanto ela é transcrita', () async {
+      channel.transcribeGate = Completer<void>();
+      final opening = viewModel().initialize();
+      await Future<void>.delayed(Duration.zero);
+
+      await viewModel().start();
+      expect(state().phase, EchoPhase.recording);
+
+      channel.transcribeGate!.complete();
+      await opening;
+      expect(state().phase, EchoPhase.recording);
+      expect(meetings(), hasLength(1));
+
+      await viewModel().stopAndTranscribe();
+      expect(meetings(), hasLength(2));
+    });
+
+    test('com uma gravação em curso, a próxima da fila espera o fim', () async {
+      channel
+        ..orphans = [startedAt, startedAt.add(const Duration(hours: 1))]
+        ..transcribeGate = Completer<void>();
+      final opening = viewModel().initialize();
+      await Future<void>.delayed(Duration.zero);
+      await viewModel().start();
+      channel.transcribeGate!.complete();
+      await opening;
+      expect(meetings(), hasLength(1));
+
+      await viewModel().stopAndTranscribe();
+      await pumpEventQueue();
+      expect(meetings(), hasLength(3));
+    });
+
+    test('sem fala nenhuma, sai sem criar reunião', () async {
+      channel.segments = const [];
+      await viewModel().initialize();
+
+      expect(meetings(), isEmpty);
+      expect(channel.deletedAudio, channel.recovered.paths);
+      expect(state().phase, EchoPhase.idle);
+
+      await viewModel().prepareForOpen();
+      expect(state().errorMessage, contains('não tinha fala'));
+    });
+
+    test(
+      'a que ficou guardada vazia é transcrita de novo, e é uma só',
+      () async {
+        final spoken = channel.segments;
+        channel
+          ..stopped = RecordingFiles(
+            micPath: '/tmp/mic.caf',
+            systemPath: '/tmp/sistema.caf',
+            durationMs: 90000,
+            startedAt: startedAt,
+          )
+          ..segments = const [];
+        await viewModel().start();
+        await viewModel().stopAndTranscribe();
+        expect(meetings().single.segments, isEmpty);
+
+        channel.segments = spoken;
+        await viewModel().initialize();
+
+        expect(meetings().single.segments, hasLength(2));
+      },
+    );
+
+    test('encerrar no meio não gasta a tentativa', () async {
+      channel.transcribeGate = Completer<void>();
+      final opening = viewModel().initialize();
+      await Future<void>.delayed(Duration.zero);
+
+      await viewModel().postponeRecovery();
+      expect(channel.postponed, [startedAt]);
+
+      channel.transcribeGate!.complete();
+      await opening;
+      await viewModel().postponeRecovery();
+      expect(channel.postponed, hasLength(1));
+    });
+
+    test('a falha passageira é tentada de novo', () {
+      fakeAsync((async) {
+        channel.failWith = const EchoException('transcription_failed', 'rede');
+        unawaited(viewModel().initialize());
+        async.elapse(const Duration(seconds: 30));
+        expect(channel.deletedAudio, isEmpty);
+
+        channel.failWith = null;
+        async.elapse(const Duration(minutes: 1));
+        expect(meetings(), hasLength(1));
+      });
+    });
+
+    test('a que não sai fica para a próxima, e o painel diz isso uma vez', () {
+      fakeAsync((async) {
+        channel.failWith = const EchoException('transcription_failed', 'x');
+        unawaited(viewModel().initialize());
+        async.elapse(const Duration(minutes: 7));
+
+        expect(meetings(), isEmpty);
+        expect(channel.deletedAudio, isEmpty);
+        expect(state().phase, EchoPhase.idle);
+
+        unawaited(viewModel().prepareForOpen());
+        async.flushMicrotasks();
+        // Em repouso, e não em falha: o Enter daqui grava.
+        expect(state().phase, EchoPhase.idle);
+        expect(state().errorMessage, contains('tenta de novo'));
+        expect(state().capabilities.canRecord, isTrue);
+
+        unawaited(viewModel().prepareForOpen());
+        async.flushMicrotasks();
+        expect(state().errorMessage, isNull);
+      });
+    });
+
+    test('a que esgotou as tentativas também é dita', () async {
+      channel.recovered = const RecordingFiles(durationMs: 0, gaveUp: true);
+      await viewModel().initialize();
+      await viewModel().prepareForOpen();
+
+      expect(meetings(), isEmpty);
+      expect(state().errorMessage, contains('não fica guardado'));
+    });
+
+    test('a faixa que não abriu não some calada', () async {
+      channel.recovered = const RecordingFiles(
+        durationMs: 0,
+        isUnreadable: true,
+      );
+      await viewModel().initialize();
+      await viewModel().prepareForOpen();
+
+      expect(state().errorMessage, contains('tenta de novo'));
+    });
+
+    test('a falha não cobre a gravação que acabou de dar certo', () {
+      fakeAsync((async) {
+        channel.failWith = const EchoException('transcription_failed', 'x');
+        unawaited(viewModel().initialize());
+        async.elapse(const Duration(seconds: 1));
+
+        channel.failWith = null;
+        unawaited(viewModel().start());
+        async.flushMicrotasks();
+        unawaited(viewModel().stopAndTranscribe());
+        async.flushMicrotasks();
+        expect(state().phase, EchoPhase.done);
+        final fresh = state().lastMeeting;
+
+        channel.failWith = const EchoException('transcription_failed', 'x');
+        async.elapse(const Duration(minutes: 7));
+        expect(state().phase, EchoPhase.done);
+        expect(state().lastMeeting, fresh);
+      });
+    });
+
+    test('se a gravação nova não sobe, a fila continua', () async {
+      channel
+        ..orphans = [startedAt, startedAt.add(const Duration(hours: 1))]
+        ..transcribeGate = Completer<void>()
+        ..startGate = Completer<void>();
+      final opening = viewModel().initialize();
+      await Future<void>.delayed(Duration.zero);
+      final starting = viewModel().start();
+      channel.transcribeGate!.complete();
+      await opening;
+      expect(meetings(), hasLength(1));
+
+      channel.failWith = const EchoException('denied', 'sem permissão');
+      channel.startGate!.complete();
+      await starting;
+      channel.failWith = null;
+      await pumpEventQueue();
+      expect(state().phase, EchoPhase.failed);
+      expect(meetings(), hasLength(2));
+    });
   });
 
   group('encerrar o app', () {

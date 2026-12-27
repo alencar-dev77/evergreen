@@ -26,7 +26,30 @@ class RecordingFiles {
     this.streamError,
     this.micError,
     this.echoFound,
+    this.startedAt,
+    this.gaveUp = false,
+    this.isUnreadable = false,
   });
+
+  factory RecordingFiles.fromMap(Map<Object?, Object?>? map) {
+    final startedAt = (map?['startedAt'] as num?)?.toInt();
+
+    return RecordingFiles(
+      micPath: map?['micPath'] as String?,
+      systemPath: map?['systemPath'] as String?,
+      durationMs: (map?['durationMs'] as num?)?.toInt() ?? 0,
+      micPeak: (map?['micPeak'] as num?)?.toInt() ?? 0,
+      systemPeak: (map?['systemPeak'] as num?)?.toInt() ?? 0,
+      streamError: map?['streamError'] as String?,
+      micError: map?['micError'] as String?,
+      echoFound: map?['echoFound'] as bool?,
+      startedAt: startedAt == null
+          ? null
+          : DateTime.fromMillisecondsSinceEpoch(startedAt),
+      gaveUp: map?['gaveUp'] as bool? ?? false,
+      isUnreadable: map?['unreadable'] as bool? ?? false,
+    );
+  }
 
   final String? micPath;
   final String? systemPath;
@@ -49,6 +72,15 @@ class RecordingFiles {
   /// texto: procurar só arriscaria tirar um "bom dia" seu dito junto com
   /// alguém. `null` é "não deu para saber" (faltou uma faixa, a conta falhou).
   final bool? echoFound;
+
+  /// A hora em que a reunião começou, a mesma do nome das faixas no disco.
+  final DateTime? startedAt;
+
+  /// Uma reunião interrompida que já foi tentada vezes demais, e saiu do disco.
+  final bool gaveUp;
+
+  /// As faixas de uma reunião interrompida estão no disco e não abriram agora.
+  final bool isUnreadable;
 
   List<String> get paths => [?micPath, ?systemPath];
 
@@ -219,16 +251,7 @@ class EchoChannel {
     final echo = result?['echoCancellation'];
     if (echo is String) AppLog.info('echo.eco', echo);
 
-    return RecordingFiles(
-      micPath: result?['micPath'] as String?,
-      systemPath: result?['systemPath'] as String?,
-      durationMs: (result?['durationMs'] as num?)?.toInt() ?? 0,
-      micPeak: (result?['micPeak'] as num?)?.toInt() ?? 0,
-      systemPeak: (result?['systemPeak'] as num?)?.toInt() ?? 0,
-      streamError: result?['streamError'] as String?,
-      micError: result?['micError'] as String?,
-      echoFound: result?['echoFound'] as bool?,
-    );
+    return RecordingFiles.fromMap(result);
   }
 
   /// Para a gravação e joga o áudio fora — a saída de quem desistiu no meio.
@@ -356,8 +379,30 @@ class EchoChannel {
   Future<void> deleteAudio(List<String> paths) =>
       _invoke<Object>('deleteAudio', {'paths': paths});
 
-  /// Varre áudio que uma queda no meio de uma reunião deixou para trás.
-  Future<void> cleanOrphanAudio() => _invoke<Object>('cleanOrphanAudio');
+  /// Quando começou cada reunião que o app não chegou a transcrever.
+  Future<List<DateTime>> orphanRecordings() async {
+    final result = await _invoke<List<Object?>>('orphanRecordings');
+
+    return [
+      for (final stamp in result ?? const [])
+        if (stamp is num) DateTime.fromMillisecondsSinceEpoch(stamp.toInt()),
+    ];
+  }
+
+  /// As faixas de uma reunião interrompida, prontas para transcrever. Sem
+  /// caminho nenhum, não havia som nelas.
+  Future<RecordingFiles> recoverRecording(DateTime startedAt) async =>
+      RecordingFiles.fromMap(
+        await _invoke<Map<Object?, Object?>>('recoverRecording', {
+          'startedAt': startedAt.millisecondsSinceEpoch,
+        }),
+      );
+
+  /// Devolve a tentativa de uma recuperação que o encerrar do app interrompeu.
+  Future<void> postponeRecovery(DateTime startedAt) => _invoke<void>(
+    'postponeRecovery',
+    {'startedAt': startedAt.millisecondsSinceEpoch},
+  );
 
   static const _expectedCodes = {'unsupported_os', 'context_window_exceeded'};
 

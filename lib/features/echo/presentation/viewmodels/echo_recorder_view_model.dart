@@ -11,6 +11,7 @@ import '../../data/echo_repository.dart';
 import '../../data/echo_settings_repository.dart';
 import '../../models/cross_talk_filter.dart';
 import '../../models/echo_capabilities.dart';
+import '../../models/echo_settings.dart';
 import '../../models/echo_spectrum.dart';
 import '../../models/meeting.dart';
 import '../../models/meeting_segment.dart';
@@ -72,6 +73,26 @@ class EchoRecorderViewModel extends Notifier<EchoRecorderState> {
   /// A reunião não saiu durante o encerrar, e o painel ainda vai dizer por quê.
   bool _failureUnseen = false;
 
+  /// O que o painel ainda tem a dizer de uma reunião interrompida que não saiu.
+  /// Espera a próxima abertura dele, para não cobrir a gravação que estiver lá.
+  String? _recoveryNotice;
+
+  /// As reuniões interrompidas que ainda esperam a transcrição. Ver
+  /// [_recoverOrphans].
+  final _orphans = <DateTime>[];
+  bool _recovering = false;
+
+  /// A que está sendo recuperada agora. Ver [postponeRecovery].
+  DateTime? _recoveringAt;
+
+  /// Entre o [_archive] escrever o arquivo e ligar a reunião a ele, a varredura
+  /// o tomaria por órfão. Ver [sweepAudio].
+  bool _archiving = false;
+
+  /// Logo depois de o Mac ligar, a transcrição pode falhar por algo que passa
+  /// sozinho, como o modelo de fala sem rede para baixar.
+  static const _recoveryRetries = [Duration(minutes: 1), Duration(minutes: 5)];
+
   @override
   EchoRecorderState build() {
     _channel = ref.watch(echoChannelProvider);
@@ -91,9 +112,9 @@ class EchoRecorderViewModel extends Notifier<EchoRecorderState> {
     return const EchoRecorderState();
   }
 
-  /// Limpa áudio órfão de uma queda anterior, apaga o áudio de reunião que
-  /// venceu e liga a escuta do ao vivo. Chamado uma vez, na inicialização do
-  /// app.
+  /// Transcreve a reunião que uma queda anterior interrompeu, apaga o áudio de
+  /// reunião que venceu e liga a escuta do ao vivo. Chamado uma vez, na
+  /// inicialização do app.
   Future<void> initialize() async {
     _channel.listen();
     _liveSubscription ??= _channel.onLiveSegment.listen(_onLiveSegment);
@@ -106,10 +127,132 @@ class EchoRecorderViewModel extends Notifier<EchoRecorderState> {
     _sweeper ??= Timer.periodic(_sweepInterval, (_) => sweepAudio());
 
     try {
-      await _channel.cleanOrphanAudio();
+      _orphans.addAll(await _channel.orphanRecordings());
     } on EchoException {
-      // Sem lado nativo (ou macOS antigo): não há áudio órfão para varrer.
+      // Sem lado nativo (ou macOS antigo): não há o que recuperar.
+      return;
     }
+    await _recoverOrphans();
+  }
+
+  /// Transcreve e guarda as reuniões que o app não chegou a transcrever: o Mac
+  /// desligou, ou o app caiu (#239).
+  ///
+  /// Fora do painel, e sem ocupar a fase: quem perdeu a reunião no meio e reabriu
+  /// o Mac quer é gravar o resto dela. Com uma gravação em curso a fila espera, e
+  /// continua no fim dela. Encerrar o app no meio não perde nada: a abertura
+  /// seguinte recomeça, e a tentativa não conta ([postponeRecovery]).
+  ///
+  /// Vale também com o Echo desligado, como a varredura: esperar o módulo voltar
+  /// deixaria a voz das pessoas no disco sem prazo.
+  Future<void> _recoverOrphans() async {
+    if (_recovering || _orphans.isEmpty) return;
+
+    _recovering = true;
+    try {
+      while (_orphans.isNotEmpty) {
+        if (!ref.mounted || state.isRecording || state.isBusy) return;
+        final startedAt = _recoveringAt = _orphans.removeAt(0);
+        await _recover(startedAt);
+        _recoveringAt = null;
+      }
+    } finally {
+      _recovering = false;
+      if (ref.mounted) sweepAudio();
+    }
+  }
+
+  /// O app vai fechar de propósito: a recuperação em curso não falhou, e não
+  /// pode gastar uma das tentativas dela.
+  Future<void> postponeRecovery() async {
+    final startedAt = _recoveringAt;
+    if (startedAt == null) return;
+
+    try {
+      await _channel.postponeRecovery(startedAt);
+    } on EchoException {
+      // Fica contada. São cinco, e o app está de saída.
+    }
+  }
+
+  Future<void> _recover(DateTime startedAt) async {
+    RecordingFiles? files;
+    Meeting? saved;
+
+    try {
+      files = await _channel.recoverRecording(startedAt);
+      if (files.gaveUp) {
+        _recoveryNotice =
+            'Uma reunião interrompida não pôde ser transcrita.$_lost';
+        return;
+      }
+      if (files.isUnreadable) throw const EchoException('unreadable', '');
+      if (files.paths.isEmpty) return;
+
+      await _settings.reload();
+      final settings = _settings.load();
+
+      // A queda pode ter vindo depois de a reunião ser guardada e antes de as
+      // faixas saírem: transcrever de novo criaria uma segunda.
+      final existing = _repository
+          .loadAll()
+          .where((meeting) => meeting.startedAt == startedAt)
+          .firstOrNull;
+
+      // A guardada vazia não conta: com o Mac desligando, o serviço de fala pode
+      // ter respondido "nada" só por estar de saída.
+      if (existing != null && existing.segments.isNotEmpty) {
+        saved = existing;
+      } else {
+        final segments = await _segmentsWithRetries(files, settings);
+        if (segments.isNotEmpty) {
+          saved = _insert(files, startedAt, settings, segments);
+          if (existing != null) _repository.delete(existing.id!);
+          _repository.trimHistory(settings.historyLimit);
+        } else if (existing == null) {
+          // Sem fala nenhuma não há reunião a devolver, mas o áudio sai, e isso
+          // não acontece calado.
+          _recoveryNotice =
+              'Uma gravação interrompida não tinha fala para transcrever.$_lost';
+        }
+      }
+      if (saved != null && saved.segments.isNotEmpty && !saved.hasAudio) {
+        saved = await _archive(saved, files, startedAt);
+      }
+      await _channel.deleteAudio(files.paths);
+    } on Object catch (error, stack) {
+      // As faixas ficam: a próxima abertura tenta de novo, até o limite do lado
+      // nativo. Aqui elas são a única cópia da reunião.
+      AppLog.error('echo.recover', error, stack);
+      if (saved == null) {
+        _recoveryNotice =
+            'Uma reunião interrompida ainda não pôde ser transcrita. O '
+            'Evergreen tenta de novo na próxima vez que abrir.';
+      }
+    }
+
+    if (saved != null && ref.mounted) {
+      state = state.copyWith(recoveredCount: state.recoveredCount + 1);
+    }
+  }
+
+  Future<List<MeetingSegment>> _segmentsWithRetries(
+    RecordingFiles files,
+    EchoSettings settings,
+  ) async {
+    for (final wait in _recoveryRetries) {
+      try {
+        return await _segmentsOf(files, settings, inPanel: false);
+      } on EchoException {
+        await Future<void>.delayed(wait);
+        try {
+          await _channel.installLanguage(settings.language.locale);
+        } on EchoException {
+          // Sem rede ainda. A transcrição seguinte diz se fez falta.
+        }
+      }
+    }
+    return _segmentsOf(files, settings, inPanel: false);
   }
 
   /// Relê o que a máquina permite antes de o painel aparecer.
@@ -131,9 +274,20 @@ class EchoRecorderViewModel extends Notifier<EchoRecorderState> {
     // sem saída, e a única forma de gravar de novo era reiniciar o app.
     if (state.phase == EchoPhase.done || state.phase == EchoPhase.failed) {
       reset();
+    } else {
+      // O aviso da abertura anterior já foi lido.
+      state = state.copyWith(clearError: true);
     }
 
     await _refreshCapabilities();
+
+    // Só o texto, com o painel pronto para gravar: em falha, o Enter de quem
+    // está entrando na próxima reunião apenas fecharia o aviso.
+    final notice = _recoveryNotice;
+    if (notice != null && !state.isRecording && !state.isBusy) {
+      _recoveryNotice = null;
+      state = state.copyWith(errorMessage: notice);
+    }
   }
 
   Future<void> _refreshCapabilities() async {
@@ -207,6 +361,8 @@ class EchoRecorderViewModel extends Notifier<EchoRecorderState> {
       if (state.isStarting) state = state.copyWith(isStarting: false);
       _starting = null;
       starting.complete();
+      // Se a gravação não subiu, a fila que esperava por ela continua.
+      unawaited(_recoverOrphans());
     }
   }
 
@@ -331,45 +487,12 @@ class EchoRecorderViewModel extends Notifier<EchoRecorderState> {
     try {
       files = await _channel.stopRecording();
 
-      // Com a reunião saindo por alto-falante, o microfone escuta de volta o
-      // que o computador toca, e a mesma fala aparece nas duas faixas. O filtro
-      // devolve a separação de quem falou, que é a razão de existir do módulo.
-      //
-      // As trocas do vocabulário vêm depois do filtro: ele compara o texto
-      // das duas faixas como o modelo o ouviu, e uma troca aplicada só de um
-      // lado esconderia o eco dele.
-      //
-      // As vozes entram entre os dois: depois do filtro, para não pintar um
-      // eco que vai sair; antes do vocabulário, porque partir um trecho no
-      // meio de uma troca de pessoa é decisão do relógio das palavras, e a
-      // troca do vocabulário pode fundir duas delas numa.
-      //
-      // O eco já saiu do som no `stop` (`EchoCanceller`); o filtro de texto é
-      // a rede para o que escapou. Quando o som respondeu que não havia eco,
-      // não há o que procurar.
-      final heard = await _channel.transcribe(
-        files: files,
-        locale: settings.language.locale,
-        vocabulary: settings.vocabularyTerms,
-      );
-      final transcribed = files.echoFound == false
-          ? heard
-          : CrossTalkFilter.clean(heard);
-      final segments = VocabularyCorrection.apply(
-        await _separateVoices(transcribed, files),
-        settings.vocabularyCorrections,
-      );
+      final segments = await _segmentsOf(files, settings, inPanel: true);
 
-      final startedAt = _startedAt ?? _now();
-      final meeting = inserted = _repository.insert(
-        Meeting(
-          title: Meeting.defaultTitle(startedAt),
-          startedAt: startedAt,
-          durationMs: files.durationMs,
-          language: settings.language,
-          segments: segments,
-        ),
-      );
+      // A hora do nome das faixas, quando ela vem: é por ela que uma queda daqui
+      // até a limpeza não vira uma segunda reunião — ver [_recover].
+      final startedAt = files.startedAt ?? _startedAt ?? _now();
+      final meeting = inserted = _insert(files, startedAt, settings, segments);
 
       _repository.trimHistory(settings.historyLimit);
 
@@ -434,12 +557,65 @@ class EchoRecorderViewModel extends Notifier<EchoRecorderState> {
       sweepAudio();
       _finishing = null;
       finishing.complete();
+      unawaited(_recoverOrphans());
     }
   }
 
+  /// A conversa que saiu das duas faixas, pronta para guardar.
+  ///
+  /// Com a reunião saindo por alto-falante, o microfone escuta de volta o que o
+  /// computador toca, e a mesma fala aparece nas duas faixas. O filtro devolve a
+  /// separação de quem falou, que é a razão de existir do módulo.
+  ///
+  /// As trocas do vocabulário vêm depois do filtro: ele compara o texto das duas
+  /// faixas como o modelo o ouviu, e uma troca aplicada só de um lado esconderia
+  /// o eco dele.
+  ///
+  /// As vozes entram entre os dois: depois do filtro, para não pintar um eco que
+  /// vai sair; antes do vocabulário, porque partir um trecho no meio de uma troca
+  /// de pessoa é decisão do relógio das palavras, e a troca do vocabulário pode
+  /// fundir duas delas numa.
+  ///
+  /// O eco já saiu do som no `stop` (`EchoCanceller`); o filtro de texto é a rede
+  /// para o que escapou. Quando o som respondeu que não havia eco, não há o que
+  /// procurar.
+  Future<List<MeetingSegment>> _segmentsOf(
+    RecordingFiles files,
+    EchoSettings settings, {
+    required bool inPanel,
+  }) async {
+    final heard = await _channel.transcribe(
+      files: files,
+      locale: settings.language.locale,
+      vocabulary: settings.vocabularyTerms,
+    );
+    final transcribed = files.echoFound == false
+        ? heard
+        : CrossTalkFilter.clean(heard);
+
+    return VocabularyCorrection.apply(
+      await _separateVoices(transcribed, files, inPanel: inPanel),
+      settings.vocabularyCorrections,
+    );
+  }
+
+  Meeting _insert(
+    RecordingFiles files,
+    DateTime startedAt,
+    EchoSettings settings,
+    List<MeetingSegment> segments,
+  ) => _repository.insert(
+    Meeting(
+      title: Meeting.defaultTitle(startedAt),
+      startedAt: startedAt,
+      durationMs: files.durationMs,
+      language: settings.language,
+      segments: segments,
+    ),
+  );
+
   /// O app vai fechar: para o que estiver gravando, transcreve e guarda, e só
-  /// então responde (#206). Fechar antes perderia a reunião — a abertura
-  /// seguinte apaga as faixas cruas.
+  /// então responde (#206). Fechar antes a deixaria para a abertura seguinte.
   ///
   /// `false` quando a reunião não saiu ou saiu vazia: quem fecha fica aberto,
   /// senão o motivo que o painel mostra iria embora junto com ele.
@@ -462,8 +638,8 @@ class EchoRecorderViewModel extends Notifier<EchoRecorderState> {
 
   /// Apaga as faixas cruas de uma gravação que falhou.
   ///
-  /// Falhar aqui não muda o que a tela diz: a varredura da abertura seguinte
-  /// (`cleanOrphanAudio`) é a rede.
+  /// Falhar aqui não muda o que a tela diz: a abertura seguinte acha as faixas
+  /// ([_recoverOrphans]) e tenta mais uma vez.
   Future<void> _discardRaw(RecordingFiles? files) async {
     if (files == null) return;
 
@@ -506,15 +682,16 @@ class EchoRecorderViewModel extends Notifier<EchoRecorderState> {
 
   Future<List<MeetingSegment>> _separateVoices(
     List<MeetingSegment> segments,
-    RecordingFiles files,
-  ) async {
+    RecordingFiles files, {
+    required bool inPanel,
+  }) async {
     final systemPath = files.systemPath;
     final hasOthers = segments.any(
       (segment) => segment.speaker == Speaker.others,
     );
     if (systemPath == null || !hasOthers) return segments;
 
-    state = state.copyWith(isSeparatingVoices: true);
+    if (inPanel) state = state.copyWith(isSeparatingVoices: true);
     try {
       return VoiceSeparation.apply(
         segments,
@@ -525,7 +702,7 @@ class EchoRecorderViewModel extends Notifier<EchoRecorderState> {
     } on TimeoutException {
       return segments;
     } finally {
-      state = state.copyWith(isSeparatingVoices: false);
+      if (inPanel) state = state.copyWith(isSeparatingVoices: false);
     }
   }
 
@@ -541,30 +718,34 @@ class EchoRecorderViewModel extends Notifier<EchoRecorderState> {
   ) async {
     final fileName = 'reuniao-${startedAt.millisecondsSinceEpoch}.m4a';
 
+    _archiving = true;
     try {
       final durationMs = await _channel.archiveAudio(
         files: files,
         destination: _audio.pathOf(fileName),
       );
       if (durationMs == null) return meeting;
+
+      _repository.setAudioFile(meeting.id!, fileName);
+      return meeting.copyWith(audioFile: fileName);
     } on EchoException {
       return meeting;
+    } finally {
+      _archiving = false;
     }
-
-    _repository.setAudioFile(meeting.id!, fileName);
-    return meeting.copyWith(audioFile: fileName);
   }
 
   /// Tira do disco o áudio que venceu e o de reunião apagada.
   ///
   /// Não durante a transcrição: o [_archive] escreve o arquivo antes de ligar
   /// a reunião a ele, e no meio disso o áudio novo passaria por órfão. Quem
-  /// pediu nesse intervalo é atendido no fim do [stopAndTranscribe].
+  /// pediu nesse intervalo é atendido no fim do [stopAndTranscribe], ou do
+  /// [_recoverOrphans].
   ///
   /// O disco é enfeite aqui também: uma varredura que falha não pode derrubar
   /// a abertura do app nem a reunião que acabou de ser salva.
   void sweepAudio() {
-    if (state.phase == EchoPhase.transcribing) return;
+    if (state.phase == EchoPhase.transcribing || _archiving) return;
 
     try {
       _janitor.sweep(_now());
@@ -594,6 +775,7 @@ class EchoRecorderViewModel extends Notifier<EchoRecorderState> {
       liveText: const [],
       clearError: true,
     );
+    unawaited(_recoverOrphans());
   }
 
   /// Volta o painel para o começo depois de uma reunião concluída.
