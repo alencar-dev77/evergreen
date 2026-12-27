@@ -8,6 +8,10 @@ o `./scripts/release` usa as mesmas linhas como notas do GitHub Release.
 
 <!-- novidades: o bump_version escreve abaixo desta linha -->
 
+## 1.10.26 — 27/12/2026
+
+- Backup restaurado não alcança arquivos fora das pastas do Evergreen (#262)
+
 ## 1.10.25 — 24/12/2026
 
 - Ajustes internos na documentação: o que está ligado no app (#261)
