@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:path/path.dart' as p;
 
+import '../../../core/storage/plain_file_name.dart';
 import '../models/pin_image.dart';
 import 'clipboard_repository.dart';
 
@@ -59,10 +60,12 @@ class LocalPinImageStore implements PinImageStore {
   }
 
   @override
-  String pathOf(String fileName) => p.join(directory.path, fileName);
+  String pathOf(String fileName) =>
+      PlainFileName.join(directory.path, fileName);
 
   @override
-  bool exists(String fileName) => File(pathOf(fileName)).existsSync();
+  bool exists(String fileName) =>
+      PlainFileName.isValid(fileName) && File(pathOf(fileName)).existsSync();
 
   @override
   ImageProvider providerOf(
@@ -77,6 +80,8 @@ class LocalPinImageStore implements PinImageStore {
 
   @override
   void delete(String fileName) {
+    if (!PlainFileName.isValid(fileName)) return;
+
     final file = File(pathOf(fileName));
     if (file.existsSync()) file.deleteSync();
   }

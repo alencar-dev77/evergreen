@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import '../../../core/storage/plain_file_name.dart';
+
 /// O que o Pin sabe de uma imagem copiada — o arquivo dela e de onde veio.
 ///
 /// A imagem em si não mora no banco: é um arquivo na pasta `Pin/Imagens` do
@@ -80,7 +82,7 @@ class PinImage {
       if (map is! Map<String, Object?>) return null;
 
       final file = map['file'];
-      if (file is! String || file.isEmpty) return null;
+      if (file is! String || !PlainFileName.isValid(file)) return null;
 
       // Campo a campo, perguntando o tipo: um JSON válido com o tipo errado
       // num campo não pode derrubar a lista inteira do Pin.

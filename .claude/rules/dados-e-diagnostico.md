@@ -23,6 +23,8 @@ paths:
 - O snapshot é `VACUUM INTO`, nunca cópia do arquivo, que não tem o WAL.
 - Imagens do Pin e áudio do Echo ficam fora. **O que uma cópia "antes de restaurar"
   cita não é lixo** (`SafetyCopyIndex`, #207).
+- **Nome de arquivo lido do banco passa pelo `PlainFileName`** antes de virar caminho:
+  o banco pode ter vindo de um backup de fora (#222).
 - É um `.db` que só o Evergreen lê, em `Backups/`, na pasta do aplicativo. Não há
   exportação do banco em outro formato.
 - Detalhes: [backup-do-banco.md](../../docs/arquitetura/backup-do-banco.md).
