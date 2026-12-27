@@ -1,0 +1,7 @@
+# Alarmes falsos do gitleaks, um por linha: commit:arquivo:regra:linha.
+# Só entra o que foi conferido, com o porquê.
+
+# O campo `key` do LM Studio é o nome do modelo ("qwen3.5-4b-mlx"), num teste.
+d7f2c6a1ae91898fe437a845ec1f3bc21e40dee1:test/core/local_model/fake_lm_studio_http.dart:generic-api-key:12
+d7f2c6a1ae91898fe437a845ec1f3bc21e40dee1:test/core/local_model/lm_studio_local_model_test.dart:generic-api-key:42
+d7f2c6a1ae91898fe437a845ec1f3bc21e40dee1:test/core/local_model/lm_studio_local_model_test.dart:generic-api-key:69

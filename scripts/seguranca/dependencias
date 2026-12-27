@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+#
+# dependencias — confere os pacotes contra as falhas conhecidas (osv.dev), com o
+# osv-scanner.
+#
+# Lê o que a build usa de verdade: o `pubspec.lock` (Dart) e o `Package.resolved`
+# (Swift, que o Dependabot não acompanha aqui). Manda ao osv.dev só o nome e a
+# versão de cada pacote.
+#
+# Falha aceita entra em `osv-scanner.toml`, ao lado deste arquivo, com o porquê.
+#
+# Uso: ./scripts/seguranca/dependencias
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+
+if ! command -v osv-scanner >/dev/null; then
+  echo "❌ osv-scanner não encontrado. Instale com: brew install osv-scanner" >&2
+  exit 1
+fi
+
+osv-scanner scan source \
+  --config scripts/seguranca/osv-scanner.toml \
+  -L pubspec.lock \
+  -L macos/Runner.xcworkspace/xcshareddata/swiftpm/Package.resolved

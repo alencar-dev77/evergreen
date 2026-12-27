@@ -35,8 +35,9 @@ passo() {
 
 sintaxe() {
   local arquivo erro=0
-  for arquivo in scripts/*; do
-    case "$arquivo" in *.md) continue ;; esac
+  for arquivo in scripts/* scripts/seguranca/*; do
+    [ -f "$arquivo" ] || continue
+    case "$arquivo" in *.md | *.toml | *ignore) continue ;; esac
     bash -n "$arquivo" || erro=1
   done
   return "$erro"

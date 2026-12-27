@@ -10,13 +10,18 @@ on:
     types: [opened, labeled, unlabeled, synchronize, reopened]
     branches: [validation]
 
+# Só lê o evento: nem o código ele baixa.
+permissions: {}
+
 jobs:
   check-label:
     runs-on: ubuntu-latest
     steps:
       - name: Check exactly one bump label
+        # Por `env`, e não colado no script: o nome da label seria código.
+        env:
+          LABELS: ${{ toJson(github.event.pull_request.labels.*.name) }}
         run: |
-          LABELS='${{ toJson(github.event.pull_request.labels.*.name) }}'
           COUNT=$(echo "$LABELS" | jq '[.[] | select(startswith("bump:"))] | length')
           if [ "$COUNT" -eq 0 ]; then
             echo "::error::Nenhuma label bump:patch/bump:minor/bump:major encontrada nesta PR. Adicione uma antes de mergear."
