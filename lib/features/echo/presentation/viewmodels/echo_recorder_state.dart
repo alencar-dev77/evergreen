@@ -34,6 +34,7 @@ class EchoRecorderState {
     this.isTranscribingLive = false,
     this.isQuitting = false,
     this.lastMeeting,
+    this.recoveredCount = 0,
     this.errorMessage,
   });
 
@@ -88,6 +89,11 @@ class EchoRecorderState {
   /// A reunião recém-transcrita, para o painel oferecer o caminho até ela.
   final Meeting? lastMeeting;
 
+  /// Quantas reuniões interrompidas esta execução já recuperou. O Hub precisa
+  /// saber de cada uma; o painel não, e por isso ela não é a [lastMeeting]: o
+  /// "Abrir no Hub" de uma gravação nova levaria à antiga.
+  final int recoveredCount;
+
   final String? errorMessage;
 
   bool get isRecording => phase == EchoPhase.recording;
@@ -122,6 +128,7 @@ class EchoRecorderState {
     bool? isQuitting,
     bool clearSpectrum = false,
     Meeting? lastMeeting,
+    int? recoveredCount,
     String? errorMessage,
     bool clearError = false,
     bool clearMeeting = false,
@@ -138,6 +145,7 @@ class EchoRecorderState {
       isTranscribingLive: isTranscribingLive ?? this.isTranscribingLive,
       isQuitting: isQuitting ?? this.isQuitting,
       lastMeeting: clearMeeting ? null : (lastMeeting ?? this.lastMeeting),
+      recoveredCount: recoveredCount ?? this.recoveredCount,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
     );
   }

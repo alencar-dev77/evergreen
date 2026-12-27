@@ -1118,7 +1118,8 @@ class EvergreenBootstrap {
       next,
     ) {
       final saved = next.lastMeeting;
-      if (saved != null && saved.id != previous?.lastMeeting?.id) {
+      if ((saved != null && saved.id != previous?.lastMeeting?.id) ||
+          next.recoveredCount != (previous?.recoveredCount ?? 0)) {
         unawaited(HubDestination.announceMeetings());
       }
 
@@ -1463,6 +1464,9 @@ class EvergreenBootstrap {
     await _container.read(awakeViewModelProvider.notifier).turnOff();
     await _container.read(keyboardLockViewModelProvider.notifier).unlock();
     await _container.read(focusDoNotDisturbProvider.notifier).release();
+    await _container
+        .read(echoRecorderViewModelProvider.notifier)
+        .postponeRecovery();
   }
 
   /// O "Encerrar" já foi pedido e espera a reunião do Echo.

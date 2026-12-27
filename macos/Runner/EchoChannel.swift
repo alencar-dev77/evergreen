@@ -39,8 +39,24 @@ enum EchoChannel {
     return created
   }
 
+  /// Quando o macOS avisou que vai desligar, reiniciar ou encerrar a sessão.
+  private static var powerOffAt: Date?
+
+  /// Um minuto, e não para sempre: a pessoa pode cancelar o desligar.
+  private static let powerOffGrace: TimeInterval = 60
+
+  private static var isPoweringOff: Bool {
+    powerOffAt.map { Date().timeIntervalSince($0) < powerOffGrace } ?? false
+  }
+
+  /// Uma vez por processo — os dois engines registram o canal.
+  private static let powerOffObserver = NSWorkspace.shared.notificationCenter.addObserver(
+    forName: NSWorkspace.willPowerOffNotification, object: nil, queue: .main
+  ) { _ in powerOffAt = Date() }
+
   static func register(with messenger: FlutterBinaryMessenger) {
     let channel = FlutterMethodChannel(name: channelName, binaryMessenger: messenger)
+    _ = powerOffObserver
 
     channel.setMethodCallHandler { call, result in
       let arguments = call.arguments as? [String: Any] ?? [:]
@@ -157,12 +173,33 @@ enum EchoChannel {
         }
 
       case "deleteAudio":
+        // Com o Mac desligando, a transcrição pode falhar só porque o serviço de
+        // fala saiu antes do app, e apagar aqui perderia a reunião. As faixas
+        // ficam, e a abertura seguinte resolve (`EchoOrphans`). Se o app ainda
+        // estiver aqui no fim do prazo, o desligar foi cancelado, e elas saem.
         let paths = arguments["paths"] as? [String] ?? []
-        for path in paths { try? FileManager.default.removeItem(atPath: path) }
+        let delete = {
+          for path in paths { try? FileManager.default.removeItem(atPath: path) }
+        }
+        if isPoweringOff {
+          DispatchQueue.main.asyncAfter(deadline: .now() + powerOffGrace, execute: delete)
+        } else {
+          delete()
+        }
         result(nil)
 
-      case "cleanOrphanAudio":
-        cleanOrphanAudio()
+      case "orphanRecordings":
+        result(EchoOrphans.list())
+
+      case "recoverRecording":
+        // Fora da thread do canal: tirar o eco de uma reunião longa leva segundos.
+        let startedAt = arguments["startedAt"] as? Int ?? 0
+        Task.detached(priority: .utility) {
+          result(EchoOrphans.recover(startedAt: startedAt))
+        }
+
+      case "postponeRecovery":
+        EchoOrphans.postpone(startedAt: arguments["startedAt"] as? Int ?? 0)
         result(nil)
 
       default:
@@ -324,20 +361,120 @@ enum EchoChannel {
     NSWorkspace.shared.open(url)
   }
 
-  /// Varre áudio deixado para trás por uma queda no meio de uma reunião.
-  ///
-  /// O áudio é andaime: existe entre gravar e transcrever, e some depois. Se o
-  /// app morrer no meio, ninguém apaga — daí esta varredura no início.
-  @available(macOS 26.0, *)
-  private static func cleanOrphanAudio() {
-    let directory = EchoRecorder.audioDirectory
-    guard let files = try? FileManager.default.contentsOfDirectory(at: directory,
-                                                                   includingPropertiesForKeys: nil)
-    else { return }
+}
 
+// MARK: - Reunião interrompida
+
+/// As faixas de uma reunião que o app não chegou a transcrever: o Mac desligou, a
+/// sessão foi encerrada ou o app caiu (#239).
+///
+/// O `.caf` não precisa ser fechado para abrir: o que foi escrito até a queda é
+/// lido inteiro. Por isso nada segura o desligar do Mac — a abertura seguinte
+/// transcreve o que ficou.
+@available(macOS 26.0, *)
+enum EchoOrphans {
+  /// Quantas aberturas tentam a mesma reunião. Um áudio que derrube o app não
+  /// pode derrubá-lo para sempre.
+  private static let maxAttempts = 5
+
+  private static func url(_ startedAt: Int, _ suffix: String) -> URL {
+    EchoRecorder.audioDirectory.appendingPathComponent("\(startedAt)-\(suffix)")
+  }
+
+  /// Quando começou cada reunião interrompida, da mais antiga para a mais nova.
+  ///
+  /// O que não é faixa de reunião nenhuma — a cópia pela metade do
+  /// `EchoCanceller`, a contagem de uma que já saiu — é apagado aqui.
+  static func list() -> [Int] {
+    let manager = FileManager.default
+    let files = (try? manager.contentsOfDirectory(
+      at: EchoRecorder.audioDirectory, includingPropertiesForKeys: nil)) ?? []
+
+    var found = Set<Int>()
     for file in files {
-      try? FileManager.default.removeItem(at: file)
+      for suffix in ["-mic.caf", "-sistema.caf"] where file.lastPathComponent.hasSuffix(suffix) {
+        if let stamp = Int(file.lastPathComponent.dropLast(suffix.count)) { found.insert(stamp) }
+      }
     }
+
+    let known = Set(
+      found.flatMap { stamp in
+        ["mic.caf", "sistema.caf", "tentativas"].map { "\(stamp)-\($0)" }
+      })
+    for file in files where !known.contains(file.lastPathComponent) {
+      try? manager.removeItem(at: file)
+    }
+    return found.sorted()
+  }
+
+  /// Prepara as faixas como o `stop` faria. Sem caminho nenhum na resposta, não
+  /// havia o que transcrever, e os arquivos já saíram.
+  static func recover(startedAt: Int) -> [String: Any] {
+    let micURL = url(startedAt, "mic.caf")
+    let systemURL = url(startedAt, "sistema.caf")
+    let counter = url(startedAt, "tentativas")
+
+    let attempts = attempts(of: counter)
+    guard attempts < maxAttempts else {
+      for file in [micURL, systemURL, counter] { try? FileManager.default.removeItem(at: file) }
+      return ["startedAt": startedAt, "gaveUp": true]
+    }
+    try? String(attempts + 1).write(to: counter, atomically: true, encoding: .utf8)
+
+    let mic = durationMs(of: micURL)
+    let system = durationMs(of: systemURL)
+    // A vazia já saiu. A que ainda está no disco não abriu, e pode abrir na
+    // próxima. Com a outra legível, a espera é de uma abertura só: metade da
+    // reunião não fica presa a uma faixa que estragou.
+    let unreadable = [(micURL, mic), (systemURL, system)].filter {
+      $0.1 == nil && FileManager.default.fileExists(atPath: $0.0.path)
+    }
+    let hasReadable = mic != nil || system != nil
+    if !unreadable.isEmpty, !hasReadable || attempts == 0 {
+      return ["startedAt": startedAt, "unreadable": true]
+    }
+    for (file, _) in unreadable { try? FileManager.default.removeItem(at: file) }
+    guard hasReadable else { return ["startedAt": startedAt] }
+
+    // Sem eco achado a resposta é "não sei", e não "não havia": a faixa pode já
+    // ter sido limpa antes da queda.
+    var echoFound: Bool?
+    if mic != nil, system != nil,
+      let report = try? EchoCanceller.clean(micURL: micURL, referenceURL: systemURL),
+      report.applied
+    {
+      echoFound = true
+    }
+
+    return [
+      "startedAt": startedAt,
+      "micPath": (mic == nil ? nil : micURL.path) as Any,
+      "systemPath": (system == nil ? nil : systemURL.path) as Any,
+      "durationMs": max(mic ?? 0, system ?? 0),
+      "echoFound": echoFound as Any,
+    ]
+  }
+
+  /// O app fechou de propósito no meio: a tentativa não valeu.
+  static func postpone(startedAt: Int) {
+    let counter = url(startedAt, "tentativas")
+    let attempts = attempts(of: counter)
+    guard attempts > 0 else { return }
+    try? String(attempts - 1).write(to: counter, atomically: true, encoding: .utf8)
+  }
+
+  private static func attempts(of counter: URL) -> Int {
+    (try? String(contentsOf: counter, encoding: .utf8)).flatMap { Int($0) } ?? 0
+  }
+
+  /// A duração da faixa, ou `nil` se ela não abre ou está vazia. A vazia sai.
+  private static func durationMs(of url: URL) -> Int? {
+    guard let file = try? AVAudioFile(forReading: url) else { return nil }
+    guard file.length > 0 else {
+      try? FileManager.default.removeItem(at: url)
+      return nil
+    }
+    return Int(Double(file.length) / file.fileFormat.sampleRate * 1000)
   }
 }
 
@@ -368,6 +505,10 @@ actor EchoRecorder {
   private var stream: SCStream?
   private var output: EchoStreamOutput?
   private var startedAt: Date?
+
+  /// O número no nome das faixas: a hora em que a reunião começou. É por ela que
+  /// a abertura seguinte reconhece uma reunião que já foi guardada.
+  private var stamp: Int?
 
   /// Um `start` já passou da porta e ainda não terminou.
   ///
@@ -942,6 +1083,7 @@ actor EchoRecorder {
       self.micURL = micURL
       self.systemURL = systemURL
       self.startedAt = Date()
+      self.stamp = stamp
 
       outputWatcher = EchoOutputDeviceWatcher { [weak self] in
         Task { await self?.outputChanged(generation: generation) }
@@ -1043,6 +1185,7 @@ actor EchoRecorder {
     let streamError: String? = delegate?.error ?? streamFailure
 
     let payload: [String: Any] = [
+      "startedAt": stamp as Any,
       "micPath": (micFrames > 0 ? micURL?.path : nil) as Any,
       "systemPath": (systemFrames > 0 ? systemURL?.path : nil) as Any,
       "durationMs": duration,
@@ -1088,6 +1231,7 @@ actor EchoRecorder {
     streamRestartedAt = .distantPast
     micError = nil
     startedAt = nil
+    stamp = nil
     pausedAt = nil
     pausedTotal = 0
     micURL = nil
