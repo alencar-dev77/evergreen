@@ -8,6 +8,10 @@ o `./scripts/release` usa as mesmas linhas como notas do GitHub Release.
 
 <!-- novidades: o bump_version escreve abaixo desta linha -->
 
+## 1.10.29 — 27/12/2026
+
+- Ajustes internos: varredura de segredos e dependências, e workflows mais seguros (#265)
+
 ## 1.10.28 — 27/12/2026
 
 - Ajustes internos: guia de contribuição, política de segurança e modelos de issue (#264)
