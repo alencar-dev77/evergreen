@@ -44,6 +44,9 @@ class EgSegmentedControl<T> extends StatefulWidget {
   /// pela fila é o `⌘←` / `⌘→` do próprio painel.
   final bool focusable;
 
+  /// O nome da opção escolhida, para quem anuncia o controle por fora.
+  String get valueLabel => labelOf(value);
+
   @override
   State<EgSegmentedControl<T>> createState() => _EgSegmentedControlState<T>();
 }

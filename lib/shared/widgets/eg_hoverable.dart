@@ -203,6 +203,9 @@ class _EgHoverableState extends State<EgHoverable> {
   /// com ícone e texto seja um item, e não dois.
   Widget _announced(Widget child) {
     final label = widget.semanticLabel;
+    // Um rótulo próprio substitui o que os filhos diriam — menos quando há
+    // outro clicável entre eles, que precisa continuar alcançável.
+    final replacesChildren = label != null && widget.mergeDescendants;
 
     final node = Semantics(
       // Nó próprio: cada elemento clicável é uma parada da navegação por leitor
@@ -214,9 +217,10 @@ class _EgHoverableState extends State<EgHoverable> {
       enabled: _isInteractive,
       selected: widget.selected,
       toggled: widget.toggled,
-      // Um rótulo próprio substitui o que os filhos diriam — menos quando há
-      // outro clicável entre eles, que precisa continuar alcançável.
-      excludeSemantics: label != null && widget.mergeDescendants,
+      excludeSemantics: replacesChildren,
+      // Calar os filhos cala também o toque do `GestureDetector` lá dentro: sem
+      // devolvê-lo aqui, o leitor anuncia um botão que não consegue acionar.
+      onTap: replacesChildren && _isInteractive ? widget.onTap : null,
       child: child,
     );
 

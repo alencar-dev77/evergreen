@@ -1,3 +1,5 @@
+import 'dart:ui' show Tristate;
+
 import 'package:evergreen/core/design/app_theme.dart';
 import 'package:evergreen/features/echo/models/meeting.dart';
 import 'package:evergreen/features/echo/models/meeting_search.dart';
@@ -14,8 +16,13 @@ import 'package:evergreen/features/pin/presentation/widgets/pin_list_item.dart';
 import 'package:evergreen/shared/widgets/eg_button.dart';
 import 'package:evergreen/shared/widgets/eg_icon.dart';
 import 'package:evergreen/shared/widgets/eg_key_cap.dart';
+import 'package:evergreen/shared/widgets/eg_nav_tile.dart';
+import 'package:evergreen/shared/widgets/eg_pill.dart';
+import 'package:evergreen/shared/widgets/eg_screen_header.dart';
+import 'package:evergreen/shared/widgets/eg_segmented_control.dart';
 import 'package:evergreen/shared/widgets/eg_settings_row.dart';
 import 'package:evergreen/shared/widgets/eg_toggle.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -84,6 +91,215 @@ void main() {
 
       handle.dispose();
     });
+  });
+
+  // Rótulo próprio cala os filhos, e com eles o toque do `GestureDetector`: o
+  // leitor anunciava um botão que não conseguia acionar (#241).
+  group('rótulo próprio continua acionável', () {
+    Future<void> expectTap(
+      WidgetTester tester,
+      Finder finder,
+      int Function() taps,
+    ) async {
+      final node = tester.getSemantics(finder);
+      expect(node, isSemantics(isButton: true, hasTapAction: true));
+      tester.semantics.tap(find.semantics.byLabel(node.label));
+      await tester.pump();
+      expect(taps(), 1);
+    }
+
+    testWidgets('item da barra lateral', (tester) async {
+      final handle = tester.ensureSemantics();
+      var taps = 0;
+      await pump(
+        tester,
+        SizedBox(
+          width: 240,
+          child: EgNavTile(
+            icon: EgIconData.star,
+            title: 'Pin',
+            isSelected: false,
+            onTap: () => taps++,
+          ),
+        ),
+      );
+      await expectTap(tester, find.byType(EgNavTile), () => taps);
+      handle.dispose();
+    });
+
+    testWidgets('aba do Hub', (tester) async {
+      final handle = tester.ensureSemantics();
+      String? chosen;
+      await pump(
+        tester,
+        EgFilterPills<String>(
+          values: const ['Ajustes', 'Reuniões'],
+          selected: 'Ajustes',
+          labelOf: (tab) => tab,
+          onSelected: (tab) => chosen = tab,
+        ),
+      );
+      tester.semantics.tap(find.semantics.byLabel('Reuniões'));
+      expect(chosen, 'Reuniões');
+      handle.dispose();
+    });
+
+    testWidgets('linha do Pin', (tester) async {
+      final handle = tester.ensureSemantics();
+      var taps = 0;
+      await pump(
+        tester,
+        SizedBox(
+          width: 400,
+          child: PinListItem(
+            item: ClipboardItem.capture('um texto'),
+            isSelected: false,
+            onTap: () => taps++,
+          ),
+        ),
+      );
+      await expectTap(tester, find.byType(PinListItem), () => taps);
+      handle.dispose();
+    });
+
+    testWidgets('cartão do Nest', (tester) async {
+      final handle = tester.ensureSemantics();
+      var taps = 0;
+      await pump(
+        tester,
+        SizedBox(
+          width: 400,
+          child: NestItemCard(
+            position: 1,
+            item: NestItem(
+              path: '/a/contrato.pdf',
+              isDirectory: false,
+              sizeInBytes: 2048,
+              modifiedAt: DateTime(2026, 8, 28),
+            ),
+            isSelected: false,
+            onTap: () => taps++,
+          ),
+        ),
+      );
+      await expectTap(tester, find.byType(NestItemCard), () => taps);
+      handle.dispose();
+    });
+
+    testWidgets('cartão do Leaf', (tester) async {
+      final handle = tester.ensureSemantics();
+      var taps = 0;
+      await pump(
+        tester,
+        LeafNoteCard(
+          note: LeafNote(
+            id: 1,
+            slot: 3,
+            content: 'ligar para o banco',
+            createdAt: DateTime(2026, 12, 24, 9),
+          ),
+          isSelected: false,
+          isCopied: false,
+          onTap: () => taps++,
+          onDelete: () {},
+          onRemind: () {},
+          onToggleHidden: () {},
+          now: DateTime(2026, 12, 24, 10),
+        ),
+      );
+      await expectTap(tester, find.byType(LeafNoteCard), () => taps);
+      handle.dispose();
+    });
+
+    testWidgets('sem ação, não promete toque', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pump(
+        tester,
+        const EgIconButton(icon: EgIconData.star, tooltip: 'Fixar'),
+      );
+      expect(
+        tester.getSemantics(find.byType(EgIconButton)),
+        isSemantics(isEnabled: false, hasTapAction: false),
+      );
+      handle.dispose();
+    });
+  });
+
+  testWidgets('cada opção do seletor é uma parada, e dá para escolhê-la', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    String? chosen;
+    await pump(
+      tester,
+      SizedBox(
+        width: 600,
+        child: EgSettingsRow(
+          label: 'Duração padrão',
+          description: 'Quanto a trava dura.',
+          trailing: EgSegmentedControl<String>(
+            value: '1 h',
+            options: const ['30 min', '1 h', '2 h', 'Sempre'],
+            labelOf: (option) => option,
+            onChanged: (option) => chosen = option,
+          ),
+        ),
+      ),
+    );
+
+    for (final option in ['30 min', '1 h', '2 h', 'Sempre']) {
+      expect(
+        tester.getSemantics(find.text(option)),
+        isSemantics(
+          label: option,
+          isButton: true,
+          hasTapAction: true,
+          isSelected: option == '1 h',
+        ),
+      );
+    }
+    expect(
+      tester.getSemantics(find.text('Duração padrão')),
+      isSemantics(label: 'Duração padrão\nQuanto a trava dura.'),
+    );
+
+    // O Tab para no seletor inteiro, e o nó que recebe o foco diz qual é.
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(
+      find.semantics.byPredicate(
+        (node) => node.flagsCollection.isFocused == Tristate.isTrue,
+      ),
+      isSemantics(label: 'Duração padrão', value: '1 h', isFocused: true),
+    );
+
+    tester.semantics.tap(find.semantics.byLabel('2 h'));
+    expect(chosen, '2 h');
+    handle.dispose();
+  });
+
+  testWidgets('o interruptor do cabeçalho tem nome, estado e toque', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    bool? changed;
+    await pump(
+      tester,
+      EgMasterSwitch(value: true, onChanged: (value) => changed = value),
+    );
+
+    expect(
+      tester.getSemantics(find.byType(EgToggle)),
+      isSemantics(
+        label: 'Usar este módulo',
+        hasToggledState: true,
+        isToggled: true,
+        hasTapAction: true,
+      ),
+    );
+    tester.semantics.tap(find.semantics.byLabel('Usar este módulo'));
+    expect(changed, isFalse);
+    handle.dispose();
   });
 
   group('estado que só a cor mostraria', () {
