@@ -8,6 +8,10 @@ o `./scripts/release` usa as mesmas linhas como notas do GitHub Release.
 
 <!-- novidades: o bump_version escreve abaixo desta linha -->
 
+## 1.10.30 — 27/12/2026
+
+- Reunião interrompida pelo desligar do Mac é transcrita ao reabrir o Evergreen (#268)
+
 ## 1.10.29 — 27/12/2026
 
 - Ajustes internos: varredura de segredos e dependências, e workflows mais seguros (#265)
