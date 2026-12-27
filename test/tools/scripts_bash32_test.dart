@@ -14,7 +14,8 @@ void main() {
     final unsafe = RegExp(r'\$[A-Za-z_][A-Za-z0-9_]*[^\x00-\x7F]');
     final problems = <String>[];
 
-    for (final file in Directory('scripts').listSync().whereType<File>()) {
+    final files = Directory('scripts').listSync(recursive: true);
+    for (final file in files.whereType<File>()) {
       if (file.path.endsWith('.md')) continue;
 
       final lines = const LineSplitter().convert(file.readAsStringSync());

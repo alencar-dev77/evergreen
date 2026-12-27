@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+#
+# segredos — procura credencial no histórico inteiro e no que ainda não foi
+# commitado, com o gitleaks. Arquivo novo só é lido depois do `git add`.
+#
+# O repositório é público: um segredo commitado já vazou, mesmo apagado no commit
+# seguinte. Achou um de verdade, troque a credencial primeiro; limpar o histórico
+# vem depois.
+#
+# Alarme falso entra em `gitleaksignore`, ao lado deste arquivo, com o porquê.
+#
+# Uso: ./scripts/seguranca/segredos
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+
+if ! command -v gitleaks >/dev/null; then
+  echo "❌ gitleaks não encontrado. Instale com: brew install gitleaks" >&2
+  exit 1
+fi
+
+ACEITOS=scripts/seguranca/gitleaksignore
+
+echo "==> histórico"
+gitleaks git --no-banner --redact --verbose -i "$ACEITOS" .
+echo "==> mudanças não commitadas"
+gitleaks git --no-banner --redact --verbose -i "$ACEITOS" --pre-commit .
+gitleaks git --no-banner --redact --verbose -i "$ACEITOS" --pre-commit --staged .

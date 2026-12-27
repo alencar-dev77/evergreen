@@ -12,6 +12,8 @@ cada script começa entrando na raiz.
 | [`bump_version`](bump_version) | Subir a versão e escrever o changelog | Quase nunca à mão — o Actions faz |
 | [`documentos`](documentos) | Gerar os PDFs da licença e da política de privacidade | O `release` chama sozinho |
 | [`downloads`](downloads) | Ver quantas vezes cada versão foi baixada | Quando quiser saber |
+| [`seguranca/segredos`](seguranca/segredos) | Procurar credencial no histórico | Antes de promover para a `main` |
+| [`seguranca/dependencias`](seguranca/dependencias) | Conferir os pacotes contra falhas conhecidas | Antes de promover para a `main` |
 
 O cabeçalho de cada script tem o porquê de cada passo. Aqui fica o como.
 
@@ -165,3 +167,20 @@ Lê, pela API do GitHub, quantas vezes cada arquivo de cada release foi baixado
 - **procuras** (`appcast.xml`): cada Evergreen instalado, com a procura ligada,
   pergunta uma vez por dia. Dividido pelos dias desde a publicação, dá uma
   ideia de quantos estão em uso.
+
+---
+
+## `seguranca/` — segredos e dependências
+
+```bash
+./scripts/seguranca/segredos       # brew install gitleaks
+./scripts/seguranca/dependencias   # brew install osv-scanner
+```
+
+O `segredos` lê o histórico inteiro e o que ainda não foi commitado. O
+`dependencias` confere o `pubspec.lock` e o `Package.resolved` no osv.dev. Os dois
+saem com erro se acharem algo.
+
+O que foi conferido e aceito mora ao lado deles, com o porquê:
+[`gitleaksignore`](seguranca/gitleaksignore) e
+[`osv-scanner.toml`](seguranca/osv-scanner.toml).

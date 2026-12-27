@@ -1,0 +1,7 @@
+# Falhas conhecidas que o Evergreen aceita, com o porquê e até quando.
+# Nenhuma hoje. O formato:
+#
+# [[IgnoredVulns]]
+# id = "GHSA-xxxx-xxxx-xxxx"
+# ignoreUntil = 2027-03-01
+# reason = "O Evergreen não usa a função afetada."

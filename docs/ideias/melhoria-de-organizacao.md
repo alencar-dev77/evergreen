@@ -7,10 +7,9 @@ em cada issue; este arquivo é apagado quando a última fechar.
 
 | Ordem | O que falta | Depende de |
 |---|---|---|
-| 1 | [#243](https://github.com/alencar-dev77/evergreen/issues/243): dependências, segredos e workflows | nada |
-| 2 | [#244](https://github.com/alencar-dev77/evergreen/issues/244): robô que percorre o app | nada |
-| 3 | [#245](https://github.com/alencar-dev77/evergreen/issues/245): testes do Swift | nada |
-| 4 | [#246](https://github.com/alencar-dev77/evergreen/issues/246): integração no Mac de verdade | #244 |
+| 1 | [#244](https://github.com/alencar-dev77/evergreen/issues/244): robô que percorre o app | nada |
+| 2 | [#245](https://github.com/alencar-dev77/evergreen/issues/245): testes do Swift | nada |
+| 3 | [#246](https://github.com/alencar-dev77/evergreen/issues/246): integração no Mac de verdade | #244 |
 
 **Decidido:** o CI continua fora das PRs para a `validation`; os documentos
 históricos foram apagados, porque o git lembra.

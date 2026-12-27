@@ -2,6 +2,7 @@
 paths:
   - "scripts/**"
   - ".github/workflows/**"
+  - ".github/dependabot.yml"
   - "lib/core/system/update_*.dart"
   - "macos/Runner/{UpdaterChannel,AppLocationGuard}.swift"
   - "macos/Runner/*.entitlements"
@@ -50,6 +51,11 @@ Passo a passo: [instalador](../../docs/runbooks/instalador-dmg.md),
 - PR de fork que mire a `main` é fechada com aviso
   (`fechar-pr-de-fora-na-main.yml`), porque o GitHub não deixa travar a base.
 - A PR de promoção não pede label: o número já foi decidido.
+- **A `main` exige o `analyze-and-test` verde.** Push do Actions não dispara workflow:
+  abra a promoção depois do "Preparar release", senão o check fica no commit de antes.
+- **Action presa ao SHA**, com a versão em comentário, e `permissions` em todo
+  workflow (`workflows_test.dart`). Quem propõe a troca é o Dependabot, uma vez por
+  mês; título e label da PR dele se ajustam à mão.
 
 ## Scripts
 
