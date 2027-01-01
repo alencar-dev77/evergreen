@@ -34,7 +34,7 @@ jobs:
     steps:
       # `ref: validation` fixo: o seletor de branch do botão não deve poder
       # apontar o bump pra outro lugar. O bump é sempre da validation.
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: validation
           fetch-depth: 0
